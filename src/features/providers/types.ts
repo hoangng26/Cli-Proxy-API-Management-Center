@@ -20,10 +20,11 @@ export type ProviderBrand =
   | 'fennoAI'
   | 'qiniuCloud'
   | 'lmuAI'
+  | 'infistar'
   | 'kimi';
 
 export type SponsorProviderBrand =
-  'apikeyFun' | 'code0' | 'fennoAI' | 'qiniuCloud' | 'lmuAI' | 'kimi';
+  'apikeyFun' | 'code0' | 'fennoAI' | 'qiniuCloud' | 'lmuAI' | 'infistar' | 'kimi';
 
 export const PROVIDER_SORT_BY_VALUES = ['name', 'priority', 'recent-success'] as const;
 export type ProviderSortBy = (typeof PROVIDER_SORT_BY_VALUES)[number];
@@ -71,6 +72,13 @@ export type ProviderResourceSelector =
     }
   | {
       brand: 'lmuAI';
+      openaiIndices: number[];
+      claudeIndices: number[];
+      codexIndices: number[];
+      geminiIndices: number[];
+    }
+  | {
+      brand: 'infistar';
       openaiIndices: number[];
       claudeIndices: number[];
       codexIndices: number[];
