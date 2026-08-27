@@ -11,6 +11,8 @@ import {
   buildCommandCodeGenerateEndpoint,
   buildCommandCodeGenerateProbeBody,
   buildCommandCodeFixedHeaders,
+  buildLiteLLMChatCompletionsEndpoint,
+  isValidLiteLLMRootUrl,
 } from '@/components/providers/utils';
 import { buildHeaderObject, hasHeader } from '@/utils/headers';
 import { getErrorMessage } from '@/utils/helpers';
@@ -185,7 +187,7 @@ export function useConnectivityTest(
 
   const runOpenAIKey = useCallback(
     async (idx: number): Promise<boolean> => {
-      if (brand !== 'openaiCompatibility' && brand !== 'commandcode') return false;
+      if (brand !== 'openaiCompatibility' && brand !== 'commandcode' && brand !== 'litellm') return false;
 
       const trimmedBase = baseUrl.trim();
       if (!trimmedBase) {
@@ -195,10 +197,16 @@ export function useConnectivityTest(
         });
         return false;
       }
+      if (brand === 'litellm' && !isValidLiteLLMRootUrl(trimmedBase)) {
+        updateOpenaiStatus(idx, { state: 'error', message: messages.endpointInvalid });
+        return false;
+      }
       const endpoint =
         brand === 'commandcode'
           ? buildCommandCodeGenerateEndpoint(trimmedBase)
-          : buildOpenAIChatCompletionsEndpoint(trimmedBase);
+          : brand === 'litellm'
+            ? buildLiteLLMChatCompletionsEndpoint(trimmedBase)
+            : buildOpenAIChatCompletionsEndpoint(trimmedBase);
       if (!endpoint) {
         updateOpenaiStatus(idx, {
           state: 'error',

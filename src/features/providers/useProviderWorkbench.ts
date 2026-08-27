@@ -10,6 +10,7 @@ import {
 import type {
   CommandCodeProviderConfig,
   GeminiKeyConfig,
+  LiteLLMProviderConfig,
   ModelAlias,
   OpenAIProviderConfig,
   ProviderKeyConfig,
@@ -272,6 +273,27 @@ const buildOpenAIConfig = (
     models: models.length ? models : undefined,
     priority: input.priority,
     testModel: input.testModel?.trim() || undefined,
+  };
+};
+
+const buildLiteLLMConfig = (
+  input: ProviderEntryFormInput,
+  existing?: LiteLLMProviderConfig | null
+): LiteLLMProviderConfig => {
+  const headers = headersFromEntries(input.headers);
+  const models = buildModelAliases(input.models);
+  const apiKeyEntries = buildApiKeyEntries(input, existing?.apiKeyEntries);
+  return {
+    ...(existing ?? {}),
+    name: input.name.trim(),
+    baseUrl: input.baseUrl.trim(),
+    prefix: input.prefix.trim() || undefined,
+    apiKeyEntries,
+    disabled: input.disabled,
+    disableCooling: input.disableCooling === true,
+    headers: Object.keys(headers).length ? headers : undefined,
+    models: models.length ? models : undefined,
+    priority: input.priority,
   };
 };
 
@@ -794,6 +816,8 @@ export function useProviderWorkbench(): UseProviderWorkbenchResult {
           );
         } else if (brand === 'openaiCompatibility') {
           await providersApi.createOpenAIProvider(buildOpenAIConfig(input));
+        } else if (brand === 'litellm') {
+          await providersApi.createLiteLLMProvider(buildLiteLLMConfig(input));
         } else if (
           brand === 'apikeyFun' ||
           brand === 'code0' ||
@@ -878,6 +902,12 @@ export function useProviderWorkbench(): UseProviderWorkbenchResult {
             selector.index,
             buildOpenAIConfig(input, resource.raw as OpenAIProviderConfig)
           );
+        } else if (brand === 'litellm' && selector.brand === 'litellm') {
+          await providersApi.updateLiteLLMProvider(
+            selector.name,
+            selector.index,
+            buildLiteLLMConfig(input, resource.raw as LiteLLMProviderConfig)
+          );
         } else if (
           brand === 'apikeyFun' ||
           brand === 'code0' ||
@@ -942,6 +972,12 @@ export function useProviderWorkbench(): UseProviderWorkbenchResult {
             (item, index) => (item.sourceIndex ?? index) !== sel.index
           );
           updateConfigValue('openai-compatibility', next);
+        } else if (sel.brand === 'litellm') {
+          await providersApi.deleteLiteLLMProvider(sel.name, sel.index);
+          const next = (config?.litellm ?? []).filter(
+            (item, index) => (item.sourceIndex ?? index) !== sel.index
+          );
+          updateConfigValue('litellm', next);
         } else if (
           sel.brand === 'apikeyFun' ||
           sel.brand === 'code0' ||

@@ -94,7 +94,9 @@ function buildInitialForm(
             ? XAI_API_BASE_URL
             : brand === 'commandcode'
               ? COMMANDCODE_API_BASE_URL
-              : '',
+              : brand === 'litellm'
+                ? ''
+                : '',
       proxyUrl: '',
       prefix: '',
       disabled: false,
@@ -119,13 +121,24 @@ function buildInitialForm(
           ? ''
           : undefined,
       apiKeyEntries:
-        brand === 'openaiCompatibility' || brand === 'commandcode'
+        brand === 'openaiCompatibility' || brand === 'commandcode' || brand === 'litellm'
           ? [emptyApiKeyEntry()]
           : undefined,
     };
   }
 
   const raw = resource.raw;
+  if (brand === 'litellm') {
+    const cfg = raw as import('@/types').LiteLLMProviderConfig;
+    return {
+      apiKey: '', name: cfg.name ?? '', baseUrl: cfg.baseUrl ?? '', proxyUrl: '', prefix: cfg.prefix ?? '',
+      disabled: cfg.disabled === true, disableCooling: cfg.disableCooling === true, priority: cfg.priority,
+      models: cfg.models?.length ? cfg.models.map((m) => ({ name: m.name, alias: m.alias ?? '', priority: m.priority, testModel: m.testModel, thinkingJson: formatJsonObject(m.thinking), thinkingLevels: readThinkingLevels(m.thinking) })) : [emptyModel()],
+      headers: cfg.headers ? Object.entries(cfg.headers).map(([k, v]) => ({ key: k, value: String(v) })) : [emptyHeader()],
+      excludedModelsText: '', apiKeyEntries: cfg.apiKeyEntries?.length ? cfg.apiKeyEntries.map((entry) => ({ apiKey: '', existingApiKey: entry.apiKey, proxyUrl: entry.proxyUrl ?? '', weight: entry.weight, authIndex: entry.authIndex })) : [emptyApiKeyEntry()],
+    };
+  }
+
   if (brand === 'openaiCompatibility') {
     const cfg = raw as OpenAIProviderConfig;
     return {
@@ -453,7 +466,7 @@ export function BaseProviderForm({
     if (descriptor.baseUrlRequired && !form.baseUrl.trim()) {
       return t('providersPage.form.validation.baseUrlRequired');
     }
-    const usesApiKeyEntries = brand === 'openaiCompatibility' || brand === 'commandcode';
+    const usesApiKeyEntries = brand === 'openaiCompatibility' || brand === 'commandcode' || brand === 'litellm';
     const weights = [
       ...(usesApiKeyEntries ? (form.apiKeyEntries ?? []).map((entry) => entry.weight) : []),
       ...(!usesApiKeyEntries ? [form.weight] : []),
@@ -538,7 +551,8 @@ export function BaseProviderForm({
     brand === 'xai' ||
     brand === 'commandcode' ||
     isClaudeLikeBrand(brand) ||
-    brand === 'openaiCompatibility';
+    brand === 'openaiCompatibility' ||
+    brand === 'litellm';
   const supportsModelImage = brand === 'openaiCompatibility';
   const singleConnectivity =
     brand === 'codex' || brand === 'xai'
@@ -702,7 +716,7 @@ export function BaseProviderForm({
           </div>
         ) : null}
 
-        {brand !== 'openaiCompatibility' && brand !== 'commandcode' ? (
+        {brand !== 'openaiCompatibility' && brand !== 'commandcode' && brand !== 'litellm' ? (
           <div className={styles.field}>
             <label className={styles.label} htmlFor={`${fid}-weight`}>
               {t('providersPage.form.weight')}
