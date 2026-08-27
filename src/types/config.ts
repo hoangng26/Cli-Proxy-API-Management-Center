@@ -8,6 +8,7 @@ import type {
   GeminiKeyConfig,
   ProviderKeyConfig,
   OpenAIProviderConfig,
+  LiteLLMProviderConfig,
 } from './provider';
 
 export interface QuotaExceededConfig {
@@ -36,6 +37,7 @@ export interface Config {
   claudeApiKeys?: ProviderKeyConfig[];
   vertexApiKeys?: ProviderKeyConfig[];
   openaiCompatibility?: OpenAIProviderConfig[];
+  litellm?: LiteLLMProviderConfig[];
   oauthExcludedModels?: Record<string, string[]>;
   raw?: Record<string, unknown>;
 }
@@ -60,4 +62,5 @@ export type RawConfigSection =
   | 'claude-api-key'
   | 'vertex-api-key'
   | 'openai-compatibility'
+  | 'litellm'
   | 'oauth-excluded-models';

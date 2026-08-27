@@ -6,12 +6,14 @@ import { apiClient } from './client';
 import { isRecord } from '@/utils/helpers';
 import {
   normalizeCommandCodeProvider,
+  normalizeLiteLLMProvider,
   normalizeOpenAIProvider,
   normalizeProviderKeyConfig,
 } from './transformers';
 import type {
   CommandCodeProviderConfig,
   GeminiKeyConfig,
+  LiteLLMProviderConfig,
   OpenAIProviderConfig,
   ProviderKeyConfig,
   ApiKeyEntry,
@@ -499,6 +501,45 @@ const serializeCommandCodeProvider = (provider: CommandCodeProviderConfig) => {
   return payload;
 };
 
+const LITELLM_PROVIDER_FIELDS = [
+  'name', 'priority', 'disabled', 'prefix', 'base-url', 'api-key-entries',
+  'headers', 'models', 'disable-cooling', 'request-retry', 'request-scoped-errors',
+] as const;
+
+const serializeLiteLLMProvider = (provider: LiteLLMProviderConfig) => {
+  const payload: Record<string, unknown> = {
+    name: provider.name,
+    'base-url': provider.baseUrl.trim(),
+    'api-key-entries': provider.apiKeyEntries.map(serializeApiKeyEntry),
+  };
+  if (provider.prefix?.trim()) payload.prefix = provider.prefix.trim();
+  if (provider.disabled !== undefined) payload.disabled = provider.disabled;
+  if (provider.priority !== undefined) payload.priority = provider.priority;
+  const headers = serializeHeaders(provider.headers);
+  if (headers) payload.headers = headers;
+  const models = serializeModelAliases(provider.models);
+  if (models?.length) payload.models = models;
+  if (provider.disableCooling !== undefined) payload['disable-cooling'] = provider.disableCooling;
+  if (provider.requestRetry !== undefined) payload['request-retry'] = provider.requestRetry;
+  if (provider.requestScopedErrors !== undefined) payload['request-scoped-errors'] = provider.requestScopedErrors;
+  return payload;
+};
+
+const mergeLiteLLMProviderPayload = (raw: unknown, payload: Record<string, unknown>) => {
+  const next = mergeKnownFields(raw, payload, LITELLM_PROVIDER_FIELDS);
+  if (Array.isArray(payload['api-key-entries'])) {
+    next['api-key-entries'] = mergeKnownRecordList(
+      isRecord(raw) ? raw['api-key-entries'] : undefined,
+      payload['api-key-entries'].filter(isRecord),
+      API_KEY_ENTRY_FIELDS,
+      apiKeyEntryIdentity
+    );
+  }
+  const models = mergeModelPayloads(raw, payload.models);
+  if (models) next.models = models;
+  return next;
+};
+
 export const providersApi = {
   createGeminiKey: (config: GeminiKeyConfig) =>
     mutateLatestProviderList('gemini-api-key', (latestItems) =>
@@ -690,4 +731,33 @@ export const providersApi = {
 
   deleteOpenAIProvider: (index: number) =>
     apiClient.delete(`/openai-compatibility?index=${encodeURIComponent(String(index))}`),
+
+  async getLiteLLMProviders(): Promise<LiteLLMProviderConfig[]> {
+    const data = await apiClient.get('/litellm');
+    return extractArrayPayload(data, 'litellm')
+      .map((item, index) => normalizeLiteLLMProvider(item, index))
+      .filter(Boolean) as LiteLLMProviderConfig[];
+  },
+
+  createLiteLLMProvider: (provider: LiteLLMProviderConfig) =>
+    mutateLatestProviderList('litellm', (latestItems) =>
+      appendLatestProviderRecord(latestItems, serializeLiteLLMProvider(provider), mergeLiteLLMProviderPayload)
+    ),
+
+  updateLiteLLMProvider: (name: string, index: number, provider: LiteLLMProviderConfig) =>
+    mutateLatestProviderList('litellm', (latestItems) =>
+      replaceLatestProviderRecord(
+        latestItems,
+        (record, currentIndex) => currentIndex === index && matchesNamedProvider(record, name),
+        serializeLiteLLMProvider(provider),
+        mergeLiteLLMProviderPayload
+      )
+    ),
+
+  updateLiteLLMProviderDisabled: (index: number, disabled: boolean) =>
+    apiClient.patch('/litellm', { index, value: { disabled } }),
+
+  deleteLiteLLMProvider: (name?: string, index?: number) =>
+    apiClient.delete(`/litellm${buildNamedProviderDeleteQuery(name, index)}`),
+
 };

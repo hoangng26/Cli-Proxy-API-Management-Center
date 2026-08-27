@@ -89,3 +89,20 @@ export interface CommandCodeProviderConfig {
   /** Original index in the backend commandcode-api-key array. */
   sourceIndex?: number;
 }
+
+export interface LiteLLMProviderConfig {
+  name: string;
+  prefix?: string;
+  baseUrl: string;
+  apiKeyEntries: ApiKeyEntry[];
+  disabled?: boolean;
+  headers?: Record<string, string>;
+  models?: ModelAlias[];
+  priority?: number;
+  disableCooling?: boolean;
+  requestRetry?: number;
+  requestScopedErrors?: Array<Record<string, unknown>>;
+  authIndex?: string;
+  sourceIndex?: number;
+  [key: string]: unknown;
+}
