@@ -2,7 +2,7 @@
  * AI 提供商 Workbench 视图模型(归一化各 brand 的异构 config)
  */
 
-import type { GeminiKeyConfig, OpenAIProviderConfig, ProviderKeyConfig } from '@/types';
+import type { GeminiKeyConfig, LiteLLMProviderConfig, OpenAIProviderConfig, ProviderKeyConfig } from '@/types';
 import type { ThinkingLevel } from './thinkingLevels';
 
 export type ProviderBrand =
@@ -15,6 +15,7 @@ export type ProviderBrand =
   | 'claudeApi'
   | 'vertex'
   | 'openaiCompatibility'
+  | 'litellm'
   | 'apikeyFun'
   | 'code0'
   | 'fennoAI'
@@ -42,6 +43,7 @@ export type ProviderResourceSelector =
   | { brand: 'claudeApi'; apiKey: string; baseUrl?: string; index: number }
   | { brand: 'vertex'; apiKey: string; baseUrl?: string; index: number }
   | { brand: 'openaiCompatibility'; name: string; index: number }
+  | { brand: 'litellm'; name: string; index: number }
   | {
       brand: 'apikeyFun';
       openaiIndices: number[];
@@ -134,6 +136,8 @@ export interface ProviderResource {
   /** 原始 raw config,Sheet 表单初始化用 */
   raw: unknown;
 }
+
+export type ProviderConfig = GeminiKeyConfig | LiteLLMProviderConfig | ProviderKeyConfig | OpenAIProviderConfig;
 
 export interface ProviderGroup {
   id: ProviderBrand;

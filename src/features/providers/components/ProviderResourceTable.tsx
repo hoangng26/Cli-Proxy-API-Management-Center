@@ -25,7 +25,7 @@ import {
   getProviderUsageKey,
   type ProviderRecentUsageMap,
 } from '@/components/providers/utils';
-import type { CommandCodeProviderConfig, OpenAIProviderConfig } from '@/types';
+import type { CommandCodeProviderConfig, LiteLLMProviderConfig, OpenAIProviderConfig } from '@/types';
 import type { StatusBarData } from '@/utils/recentRequests';
 import type { ProviderResource } from '../types';
 import { isMultiProtocolSponsorBrand } from '../sponsorDefinitions';
@@ -52,8 +52,8 @@ const asNamedMultiKey = (resource: ProviderResource) => {
   if (resource.brand === 'openaiCompatibility') {
     return resource.raw as OpenAIProviderConfig;
   }
-  if (resource.brand === 'commandcode') {
-    return resource.raw as CommandCodeProviderConfig;
+  if (resource.brand === 'commandcode' || resource.brand === 'litellm') {
+    return resource.raw as CommandCodeProviderConfig | LiteLLMProviderConfig;
   }
   return null;
 };

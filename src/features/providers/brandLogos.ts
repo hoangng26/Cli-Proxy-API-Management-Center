@@ -37,16 +37,12 @@ export const PROVIDER_LOGOS: Record<ProviderBrand, ProviderBrandLogo> = {
   commandcode: { src: commandcodeLightLogo, darkSrc: commandcodeDarkLogo, transparent: true },
   vertex: { src: vertexLogo },
   openaiCompatibility: { src: openaiLightLogo, darkSrc: openaiDarkLogo, transparent: true },
+  litellm: { src: openaiLightLogo, darkSrc: openaiDarkLogo, transparent: true },
   apikeyFun: { src: apikeyFunLogo },
   code0: { src: code0Logo },
   fennoAI: { src: fennoAILogo, transparent: true },
   qiniuCloud: { src: qiniuCloudLogo, transparent: true },
   lmuAI: { src: lmuAILogo, transparent: true },
   infistar: { src: infistarLogo, transparent: true },
-  kimi: {
-    src: kimiDarkLogo,
-    darkSrc: kimiLightLogo,
-    transparent: true,
-    themeSurface: true,
-  },
+  kimi: { src: kimiDarkLogo, darkSrc: kimiLightLogo, transparent: true, themeSurface: true },
 };

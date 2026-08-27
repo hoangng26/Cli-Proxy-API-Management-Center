@@ -1475,7 +1475,8 @@
       "qiniuCloud": "Qiniu Cloud",
       "lmuAI": "LMU AI (Lingmou AI)",
       "infistar": "Infistar",
-      "kimi": "Kimi"
+      "kimi": "Kimi",
+      "litellm": "LiteLLM Proxy"
     },
     "table": {
       "key": "Key",

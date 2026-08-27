@@ -14,3 +14,5 @@ export * from './models';
 export * from './plugins';
 export * from './transformers';
 export * from './vertex';
+export { litellmApi } from './litellm';
+export { normalizeLiteLLMProvider as normalizeLiteLLMProviderApi } from './litellm';

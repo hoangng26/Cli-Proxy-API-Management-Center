@@ -215,6 +215,27 @@ export const getProviderUsageKey = (provider: string): string => {
   return provider;
 };
 
+export const isValidLiteLLMRootUrl = (value: string): boolean => {
+  const root = String(value ?? '').trim().replace(/\/+$/g, '');
+  if (!root) return false;
+  try {
+    const parsed = new URL(root);
+    return (parsed.protocol === 'http:' || parsed.protocol === 'https:') && Boolean(parsed.hostname) && !/^\/v1$/i.test(parsed.pathname);
+  } catch {
+    return false;
+  }
+};
+
+export const buildLiteLLMChatCompletionsEndpoint = (root: string): string => {
+  const value = String(root ?? '').trim().replace(/\/+$/g, '');
+  return value ? `${value}/v1/chat/completions` : '';
+};
+
+export const buildLiteLLMModelsEndpoint = (root: string): string => {
+  const value = String(root ?? '').trim().replace(/\/+$/g, '');
+  return value ? `${value}/v1/models` : '';
+};
+
 export type ProviderRecentUsageMap = Map<string, Map<string, RecentRequestUsageEntry>>;
 
 const EMPTY_RECENT_USAGE_ENTRY: RecentRequestUsageEntry = {

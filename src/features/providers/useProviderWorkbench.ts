@@ -31,6 +31,7 @@ import {
   vertexToResource,
   xaiToResource,
   commandcodeToResource,
+  liteLLMToResource,
 } from './adapters';
 import { PROVIDER_BRAND_ORDER } from './descriptors';
 import { buildThinkingFromLevels } from './thinkingLevels';
@@ -450,10 +451,11 @@ export function useProviderWorkbench(): UseProviderWorkbenchResult {
     setIsFetching(true);
     setErrorMessage(null);
     try {
-      const [configResult, vertexResult, openaiResult] = await Promise.allSettled([
+      const [configResult, vertexResult, openaiResult, litellmResult] = await Promise.allSettled([
         fetchConfig(true),
         providersApi.getVertexConfigs(),
         providersApi.getOpenAIProviders(),
+        providersApi.getLiteLLMProviders(),
       ]);
       if (configResult.status !== 'fulfilled') {
         throw configResult.reason;
@@ -463,6 +465,9 @@ export function useProviderWorkbench(): UseProviderWorkbenchResult {
       }
       if (openaiResult.status === 'fulfilled') {
         updateConfigValue('openai-compatibility', openaiResult.value || []);
+      }
+      if (litellmResult.status === 'fulfilled') {
+        updateConfigValue('litellm', litellmResult.value || []);
       }
       setFetchedAt(new Date().toISOString());
     } catch (err) {
@@ -571,6 +576,9 @@ export function useProviderWorkbench(): UseProviderWorkbenchResult {
           break;
         case 'vertex':
           resources = (config.vertexApiKeys ?? []).map((c, i) => vertexToResource(c, i));
+          break;
+        case 'litellm':
+          resources = (config.litellm ?? []).map((item, index) => liteLLMToResource(item, index));
           break;
         case 'openaiCompatibility':
           resources = (config.openaiCompatibility ?? []).reduce<ProviderResource[]>(

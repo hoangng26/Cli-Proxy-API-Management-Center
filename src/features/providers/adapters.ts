@@ -1,6 +1,7 @@
 import type {
   CommandCodeProviderConfig,
   GeminiKeyConfig,
+  LiteLLMProviderConfig,
   OpenAIProviderConfig,
   ProviderKeyConfig,
 } from '@/types';
@@ -193,6 +194,24 @@ export function claudeApiToResource(config: ProviderKeyConfig, index: number): P
 
 export function vertexToResource(config: ProviderKeyConfig, index: number): ProviderResource {
   return providerKeyToResource('vertex', config, index);
+}
+
+export function liteLLMToResource(config: LiteLLMProviderConfig, index: number): ProviderResource {
+  const sourceIndex = config.sourceIndex ?? index;
+  const name = config.name.trim();
+  const firstEntry = config.apiKeyEntries?.[0];
+  return {
+    id: buildId('litellm', sourceIndex, truncateForId(name) || `#${sourceIndex}`),
+    brand: 'litellm', originalIndex: sourceIndex, name: name || null,
+    identifier: name || `#${sourceIndex + 1}`,
+    apiKeyPreview: firstEntry?.apiKey ? maskApiKey(firstEntry.apiKey) : null,
+    apiKey: null, authIndex: config.authIndex ?? null, baseUrl: config.baseUrl ?? null,
+    proxyUrl: null, prefix: config.prefix ?? null, modelCount: config.models?.length ?? 0,
+    models: collectModelNames(config.models), priority: normalizePriority(config.priority),
+    headerCount: countHeaders(config.headers), excludedModelCount: 0,
+    apiKeyEntryCount: config.apiKeyEntries?.length ?? 0, disabled: config.disabled === true,
+    flags: {}, selector: { brand: 'litellm', name, index: sourceIndex }, raw: config,
+  };
 }
 
 export function openaiToResource(config: OpenAIProviderConfig, index: number): ProviderResource {

@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Collapsible } from '@/components/ui/Collapsible';
 import { IconCheck, IconX } from '@/components/ui/icons';
 import { getProviderTotalStats, type ProviderRecentUsageMap } from '@/components/providers/utils';
-import type { CommandCodeProviderConfig, OpenAIProviderConfig } from '@/types';
+import type { CommandCodeProviderConfig, LiteLLMProviderConfig, OpenAIProviderConfig } from '@/types';
 import { maskApiKey } from '@/utils/format';
 import {
   getSponsorProviderDefinition,
@@ -121,7 +121,9 @@ export function ResourceDetailView({ resource, usageByProvider }: ResourceDetail
       ? (resource.raw as OpenAIProviderConfig)
       : resource.brand === 'commandcode'
         ? (resource.raw as CommandCodeProviderConfig)
-        : null;
+        : resource.brand === 'litellm'
+          ? (resource.raw as LiteLLMProviderConfig)
+          : null;
   const apiKeyEntries = namedMultiKeyConfig?.apiKeyEntries ?? [];
   const multiKeyName = namedMultiKeyConfig?.name ?? '';
   const multiKeyBaseUrl = namedMultiKeyConfig?.baseUrl;

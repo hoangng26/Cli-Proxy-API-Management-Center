@@ -11,7 +11,7 @@ import {
   getProviderUsageKey,
   type ProviderRecentUsageMap,
 } from '@/components/providers/utils';
-import type { CommandCodeProviderConfig, OpenAIProviderConfig } from '@/types';
+import type { CommandCodeProviderConfig, LiteLLMProviderConfig, OpenAIProviderConfig } from '@/types';
 import { ProviderHeaderCard } from './components/ProviderHeaderCard';
 import { ProviderCategoryList } from './components/ProviderCategoryList';
 import { ProviderResourcePanel } from './components/ProviderResourcePanel';
@@ -91,9 +91,9 @@ const getResourceRecentSuccess = (
       usageByProvider
     ).success;
   }
-  if (resource.brand === 'commandcode') {
+  if (resource.brand === 'commandcode' || resource.brand === 'litellm') {
     return getOpenAIProviderRecentWindowStats(
-      resource.raw as CommandCodeProviderConfig,
+      resource.raw as CommandCodeProviderConfig | LiteLLMProviderConfig,
       usageByProvider
     ).success;
   }
