@@ -357,6 +357,7 @@ export const PROVIDER_BRAND_ORDER: ProviderBrand[] = [
   'claude',
   'vertex',
   'openaiCompatibility',
+  'litellm',
   'apikeyFun',
   'claudeApi',
   'code0',

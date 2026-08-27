@@ -16,6 +16,7 @@ import xaiDarkLogo from '@/assets/icons/grok-dark.svg';
 import commandcodeLightLogo from '@/assets/icons/commandcode-light.svg';
 import commandcodeDarkLogo from '@/assets/icons/commandcode-dark.svg';
 import kimiLightLogo from '@/assets/icons/kimi-light.svg';
+import litellmLogo from '@/assets/icons/litellm.jpg';
 import kimiDarkLogo from '@/assets/icons/kimi-dark.svg';
 import type { ProviderBrand } from './types';
 
@@ -37,7 +38,7 @@ export const PROVIDER_LOGOS: Record<ProviderBrand, ProviderBrandLogo> = {
   commandcode: { src: commandcodeLightLogo, darkSrc: commandcodeDarkLogo, transparent: true },
   vertex: { src: vertexLogo },
   openaiCompatibility: { src: openaiLightLogo, darkSrc: openaiDarkLogo, transparent: true },
-  litellm: { src: openaiLightLogo, darkSrc: openaiDarkLogo, transparent: true },
+  litellm: { src: litellmLogo },
   apikeyFun: { src: apikeyFunLogo },
   code0: { src: code0Logo },
   fennoAI: { src: fennoAILogo, transparent: true },
