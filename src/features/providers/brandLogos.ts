@@ -39,6 +39,7 @@ export const PROVIDER_LOGOS: Record<ProviderBrand, ProviderBrandLogo> = {
   vertex: { src: vertexLogo },
   openaiCompatibility: { src: openaiLightLogo, darkSrc: openaiDarkLogo, transparent: true },
   litellm: { src: litellmLogo },
+  openaiChatResponses: { src: openaiLightLogo, darkSrc: openaiDarkLogo, transparent: true },
   apikeyFun: { src: apikeyFunLogo },
   code0: { src: code0Logo },
   fennoAI: { src: fennoAILogo, transparent: true },

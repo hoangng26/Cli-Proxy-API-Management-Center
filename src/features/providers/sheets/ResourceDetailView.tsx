@@ -123,7 +123,9 @@ export function ResourceDetailView({ resource, usageByProvider }: ResourceDetail
         ? (resource.raw as CommandCodeProviderConfig)
         : resource.brand === 'litellm'
           ? (resource.raw as LiteLLMProviderConfig)
-          : null;
+          : resource.brand === 'openaiChatResponses'
+            ? (resource.raw as import('@/types').OpenAIChatResponsesProviderConfig)
+            : null;
   const apiKeyEntries = namedMultiKeyConfig?.apiKeyEntries ?? [];
   const multiKeyName = namedMultiKeyConfig?.name ?? '';
   const multiKeyBaseUrl = namedMultiKeyConfig?.baseUrl;

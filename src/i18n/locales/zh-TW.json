@@ -1502,7 +1502,8 @@
       "lmuAI": "LMU AI（靈眸AI）",
       "infistar": "無限星河",
       "kimi": "Kimi",
-      "litellm": "LiteLLM Proxy"
+      "litellm": "LiteLLM Proxy",
+      "openaiChatResponses": "OpenAI Chat Responses"
     },
     "table": {
       "key": "金鑰",
@@ -1625,6 +1626,7 @@
       "apiKeyCreatePlaceholder": "輸入 API 金鑰",
       "apiKeyEditPlaceholder": "留空表示不修改",
       "baseUrl": "服務位址",
+      "openaiChatResponsesBaseUrlHint": "填寫上游根網址，後端會追加 /v1/responses",
       "baseUrlRequiredHint": "此提供商需要填寫服務位址",
       "proxyUrl": "代理 URL",
       "prefix": "前綴",

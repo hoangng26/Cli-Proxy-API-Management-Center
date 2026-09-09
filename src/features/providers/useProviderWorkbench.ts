@@ -11,6 +11,7 @@ import type {
   CommandCodeProviderConfig,
   GeminiKeyConfig,
   LiteLLMProviderConfig,
+  OpenAIChatResponsesProviderConfig,
   ModelAlias,
   OpenAIProviderConfig,
   ProviderKeyConfig,
@@ -33,6 +34,7 @@ import {
   xaiToResource,
   commandcodeToResource,
   liteLLMToResource,
+  openaiChatResponsesToResource,
 } from './adapters';
 import { PROVIDER_BRAND_ORDER } from './descriptors';
 import { buildThinkingFromLevels } from './thinkingLevels';
@@ -297,6 +299,27 @@ const buildLiteLLMConfig = (
   };
 };
 
+const buildOpenAIChatResponsesConfig = (
+  input: ProviderEntryFormInput,
+  existing?: OpenAIChatResponsesProviderConfig | null
+): OpenAIChatResponsesProviderConfig => {
+  const headers = headersFromEntries(input.headers);
+  const models = buildModelAliases(input.models);
+  const apiKeyEntries = buildApiKeyEntries(input, existing?.apiKeyEntries);
+  return {
+    ...(existing ?? {}),
+    name: input.name.trim(),
+    baseUrl: input.baseUrl.trim(),
+    prefix: input.prefix.trim() || undefined,
+    apiKeyEntries,
+    disabled: input.disabled,
+    disableCooling: input.disableCooling === true,
+    headers: Object.keys(headers).length ? headers : undefined,
+    models: models.length ? models : undefined,
+    priority: input.priority,
+  };
+};
+
 const buildCommandCodeConfig = (
   input: ProviderEntryFormInput,
   existing?: CommandCodeProviderConfig | null
@@ -473,11 +496,12 @@ export function useProviderWorkbench(): UseProviderWorkbenchResult {
     setIsFetching(true);
     setErrorMessage(null);
     try {
-      const [configResult, vertexResult, openaiResult, litellmResult] = await Promise.allSettled([
+      const [configResult, vertexResult, openaiResult, litellmResult, openAIChatResponsesResult] = await Promise.allSettled([
         fetchConfig(true),
         providersApi.getVertexConfigs(),
         providersApi.getOpenAIProviders(),
         providersApi.getLiteLLMProviders(),
+        providersApi.getOpenAIChatResponsesProviders(),
       ]);
       if (configResult.status !== 'fulfilled') {
         throw configResult.reason;
@@ -490,6 +514,9 @@ export function useProviderWorkbench(): UseProviderWorkbenchResult {
       }
       if (litellmResult.status === 'fulfilled') {
         updateConfigValue('litellm', litellmResult.value || []);
+      }
+      if (openAIChatResponsesResult.status === 'fulfilled') {
+        updateConfigValue('openai-chat-responses', openAIChatResponsesResult.value || []);
       }
       setFetchedAt(new Date().toISOString());
     } catch (err) {
@@ -601,6 +628,9 @@ export function useProviderWorkbench(): UseProviderWorkbenchResult {
           break;
         case 'litellm':
           resources = (config.litellm ?? []).map((item, index) => liteLLMToResource(item, index));
+          break;
+        case 'openaiChatResponses':
+          resources = (config.openaiChatResponses ?? []).map((item, index) => openaiChatResponsesToResource(item, index));
           break;
         case 'openaiCompatibility':
           resources = (config.openaiCompatibility ?? []).reduce<ProviderResource[]>(
@@ -818,6 +848,8 @@ export function useProviderWorkbench(): UseProviderWorkbenchResult {
           await providersApi.createOpenAIProvider(buildOpenAIConfig(input));
         } else if (brand === 'litellm') {
           await providersApi.createLiteLLMProvider(buildLiteLLMConfig(input));
+        } else if (brand === 'openaiChatResponses') {
+          await providersApi.createOpenAIChatResponsesProvider(buildOpenAIChatResponsesConfig(input));
         } else if (
           brand === 'apikeyFun' ||
           brand === 'code0' ||
@@ -908,6 +940,12 @@ export function useProviderWorkbench(): UseProviderWorkbenchResult {
             selector.index,
             buildLiteLLMConfig(input, resource.raw as LiteLLMProviderConfig)
           );
+        } else if (brand === 'openaiChatResponses' && selector.brand === 'openaiChatResponses') {
+          await providersApi.updateOpenAIChatResponsesProvider(
+            selector.name,
+            selector.index,
+            buildOpenAIChatResponsesConfig(input, resource.raw as OpenAIChatResponsesProviderConfig)
+          );
         } else if (
           brand === 'apikeyFun' ||
           brand === 'code0' ||
@@ -978,6 +1016,12 @@ export function useProviderWorkbench(): UseProviderWorkbenchResult {
             (item, index) => (item.sourceIndex ?? index) !== sel.index
           );
           updateConfigValue('litellm', next);
+        } else if (sel.brand === 'openaiChatResponses') {
+          await providersApi.deleteOpenAIChatResponsesProvider(sel.name, sel.index);
+          const next = (config?.openaiChatResponses ?? []).filter(
+            (item, index) => (item.sourceIndex ?? index) !== sel.index
+          );
+          updateConfigValue('openai-chat-responses', next);
         } else if (
           sel.brand === 'apikeyFun' ||
           sel.brand === 'code0' ||
@@ -1071,6 +1115,8 @@ export function useProviderWorkbench(): UseProviderWorkbenchResult {
           });
         } else if (brand === 'openaiCompatibility' && selector.brand === 'openaiCompatibility') {
           await providersApi.updateOpenAIProviderDisabled(selector.index, disabled);
+        } else if (brand === 'openaiChatResponses' && selector.brand === 'openaiChatResponses') {
+          await providersApi.updateOpenAIChatResponsesProviderDisabled(selector.index, disabled);
         } else if (
           brand === 'apikeyFun' ||
           brand === 'code0' ||

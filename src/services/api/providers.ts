@@ -7,6 +7,7 @@ import { isRecord } from '@/utils/helpers';
 import {
   normalizeCommandCodeProvider,
   normalizeLiteLLMProvider,
+  normalizeOpenAIChatResponsesProvider,
   normalizeOpenAIProvider,
   normalizeProviderKeyConfig,
 } from './transformers';
@@ -14,6 +15,7 @@ import type {
   CommandCodeProviderConfig,
   GeminiKeyConfig,
   LiteLLMProviderConfig,
+  OpenAIChatResponsesProviderConfig,
   OpenAIProviderConfig,
   ProviderKeyConfig,
   ApiKeyEntry,
@@ -508,6 +510,11 @@ const LITELLM_PROVIDER_FIELDS = [
   'headers', 'models', 'disable-cooling', 'request-retry', 'request-scoped-errors',
 ] as const;
 
+const OPENAI_CHAT_RESPONSES_PROVIDER_FIELDS = [
+  'name', 'priority', 'disabled', 'prefix', 'base-url', 'api-key-entries',
+  'headers', 'models', 'disable-cooling', 'request-retry', 'request-scoped-errors',
+] as const;
+
 const serializeLiteLLMProvider = (provider: LiteLLMProviderConfig) => {
   const payload: Record<string, unknown> = {
     name: provider.name,
@@ -529,6 +536,39 @@ const serializeLiteLLMProvider = (provider: LiteLLMProviderConfig) => {
 
 const mergeLiteLLMProviderPayload = (raw: unknown, payload: Record<string, unknown>) => {
   const next = mergeKnownFields(raw, payload, LITELLM_PROVIDER_FIELDS);
+  if (Array.isArray(payload['api-key-entries'])) {
+    next['api-key-entries'] = mergeKnownRecordList(
+      isRecord(raw) ? raw['api-key-entries'] : undefined,
+      payload['api-key-entries'].filter(isRecord),
+      API_KEY_ENTRY_FIELDS,
+      apiKeyEntryIdentity
+    );
+  }
+  const models = mergeModelPayloads(raw, payload.models);
+  if (models) next.models = models;
+  return next;
+};
+const serializeOpenAIChatResponsesProvider = (provider: OpenAIChatResponsesProviderConfig) => {
+  const payload: Record<string, unknown> = {
+    name: provider.name,
+    'base-url': provider.baseUrl.trim(),
+    'api-key-entries': provider.apiKeyEntries.map(serializeApiKeyEntry),
+  };
+  if (provider.prefix?.trim()) payload.prefix = provider.prefix.trim();
+  if (provider.disabled !== undefined) payload.disabled = provider.disabled;
+  if (provider.priority !== undefined) payload.priority = provider.priority;
+  const headers = serializeHeaders(provider.headers);
+  if (headers) payload.headers = headers;
+  const models = serializeModelAliases(provider.models);
+  if (models?.length) payload.models = models;
+  if (provider.disableCooling !== undefined) payload['disable-cooling'] = provider.disableCooling;
+  if (provider.requestRetry !== undefined) payload['request-retry'] = provider.requestRetry;
+  if (provider.requestScopedErrors !== undefined) payload['request-scoped-errors'] = provider.requestScopedErrors;
+  return payload;
+};
+
+const mergeOpenAIChatResponsesProviderPayload = (raw: unknown, payload: Record<string, unknown>) => {
+  const next = mergeKnownFields(raw, payload, OPENAI_CHAT_RESPONSES_PROVIDER_FIELDS);
   if (Array.isArray(payload['api-key-entries'])) {
     next['api-key-entries'] = mergeKnownRecordList(
       isRecord(raw) ? raw['api-key-entries'] : undefined,
@@ -761,5 +801,33 @@ export const providersApi = {
 
   deleteLiteLLMProvider: (name?: string, index?: number) =>
     apiClient.delete(`/litellm${buildNamedProviderDeleteQuery(name, index)}`),
+
+  async getOpenAIChatResponsesProviders(): Promise<OpenAIChatResponsesProviderConfig[]> {
+    const data = await apiClient.get('/openai-chat-responses');
+    return extractArrayPayload(data, 'openai-chat-responses')
+      .map((item, index) => normalizeOpenAIChatResponsesProvider(item, index))
+      .filter(Boolean) as OpenAIChatResponsesProviderConfig[];
+  },
+
+  createOpenAIChatResponsesProvider: (provider: OpenAIChatResponsesProviderConfig) =>
+    mutateLatestProviderList('openai-chat-responses', (latestItems) =>
+      appendLatestProviderRecord(latestItems, serializeOpenAIChatResponsesProvider(provider), mergeOpenAIChatResponsesProviderPayload)
+    ),
+
+  updateOpenAIChatResponsesProvider: (name: string, index: number, provider: OpenAIChatResponsesProviderConfig) =>
+    mutateLatestProviderList('openai-chat-responses', (latestItems) =>
+      replaceLatestProviderRecord(
+        latestItems,
+        (record, currentIndex) => currentIndex === index && matchesNamedProvider(record, name),
+        serializeOpenAIChatResponsesProvider(provider),
+        mergeOpenAIChatResponsesProviderPayload
+      )
+    ),
+
+  updateOpenAIChatResponsesProviderDisabled: (index: number, disabled: boolean) =>
+    apiClient.patch('/openai-chat-responses', { index, value: { disabled } }),
+
+  deleteOpenAIChatResponsesProvider: (name?: string, index?: number) =>
+    apiClient.delete(`/openai-chat-responses${buildNamedProviderDeleteQuery(name, index)}`),
 
 };
