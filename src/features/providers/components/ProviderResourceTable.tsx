@@ -52,7 +52,7 @@ const asNamedMultiKey = (resource: ProviderResource) => {
   if (resource.brand === 'openaiCompatibility') {
     return resource.raw as OpenAIProviderConfig;
   }
-  if (resource.brand === 'commandcode' || resource.brand === 'litellm') {
+  if (resource.brand === 'commandcode' || resource.brand === 'litellm' || resource.brand === 'openaiChatResponses') {
     return resource.raw as CommandCodeProviderConfig | LiteLLMProviderConfig;
   }
   return null;

@@ -9,6 +9,7 @@ import type {
   ProviderKeyConfig,
   OpenAIProviderConfig,
   LiteLLMProviderConfig,
+  OpenAIChatResponsesProviderConfig,
 } from './provider';
 
 export interface QuotaExceededConfig {
@@ -38,6 +39,7 @@ export interface Config {
   vertexApiKeys?: ProviderKeyConfig[];
   openaiCompatibility?: OpenAIProviderConfig[];
   litellm?: LiteLLMProviderConfig[];
+  openaiChatResponses?: OpenAIChatResponsesProviderConfig[];
   oauthExcludedModels?: Record<string, string[]>;
   raw?: Record<string, unknown>;
 }
@@ -63,4 +65,5 @@ export type RawConfigSection =
   | 'vertex-api-key'
   | 'openai-compatibility'
   | 'litellm'
+  | 'openai-chat-responses'
   | 'oauth-excluded-models';

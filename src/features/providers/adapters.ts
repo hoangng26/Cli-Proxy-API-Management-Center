@@ -2,6 +2,7 @@ import type {
   CommandCodeProviderConfig,
   GeminiKeyConfig,
   LiteLLMProviderConfig,
+  OpenAIChatResponsesProviderConfig,
   OpenAIProviderConfig,
   ProviderKeyConfig,
 } from '@/types';
@@ -212,6 +213,23 @@ export function liteLLMToResource(config: LiteLLMProviderConfig, index: number):
     headerCount: countHeaders(config.headers), excludedModelCount: 0,
     apiKeyEntryCount: config.apiKeyEntries?.length ?? 0, disabled: config.disabled === true,
     flags: {}, selector: { brand: 'litellm', name, index: sourceIndex }, raw: config,
+  };
+}
+export function openaiChatResponsesToResource(config: OpenAIChatResponsesProviderConfig, index: number): ProviderResource {
+  const sourceIndex = config.sourceIndex ?? index;
+  const name = config.name.trim();
+  const firstEntry = config.apiKeyEntries?.[0];
+  return {
+    id: buildId('openaiChatResponses', sourceIndex, truncateForId(name) || `#${sourceIndex}`),
+    brand: 'openaiChatResponses', originalIndex: sourceIndex, name: name || null,
+    identifier: name || `#${sourceIndex + 1}`,
+    apiKeyPreview: firstEntry?.apiKey ? maskApiKey(firstEntry.apiKey) : null,
+    apiKey: null, authIndex: config.authIndex ?? null, baseUrl: config.baseUrl ?? null,
+    proxyUrl: null, prefix: config.prefix ?? null, modelCount: config.models?.length ?? 0,
+    models: collectModelNames(config.models), priority: normalizePriority(config.priority),
+    headerCount: countHeaders(config.headers), excludedModelCount: 0,
+    apiKeyEntryCount: config.apiKeyEntries?.length ?? 0, disabled: config.disabled === true,
+    flags: {}, selector: { brand: 'openaiChatResponses', name, index: sourceIndex }, raw: config,
   };
 }
 

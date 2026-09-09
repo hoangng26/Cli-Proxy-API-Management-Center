@@ -4,6 +4,7 @@ import type {
   CommandCodeProviderConfig,
   GeminiKeyConfig,
   LiteLLMProviderConfig,
+  OpenAIChatResponsesProviderConfig,
   ModelAlias,
   OpenAIProviderConfig,
   ProviderKeyConfig,
@@ -341,6 +342,34 @@ export const normalizeLiteLLMProvider = (provider: unknown, sourceIndex?: number
   return result;
 };
 
+export const normalizeOpenAIChatResponsesProvider = (provider: unknown, sourceIndex?: number): OpenAIChatResponsesProviderConfig | null => {
+  if (!isRecord(provider)) return null;
+  const name = String(provider.name ?? '').trim();
+  const baseUrl = String(provider['base-url'] ?? '').trim();
+  if (!name || !baseUrl) return null;
+  const apiKeyEntries = Array.isArray(provider['api-key-entries'])
+    ? (provider['api-key-entries'].map((entry) => normalizeApiKeyEntry(entry)).filter(Boolean) as ApiKeyEntry[])
+    : [];
+  const result: OpenAIChatResponsesProviderConfig = { name, baseUrl, apiKeyEntries };
+  const prefix = normalizePrefix(provider.prefix);
+  if (prefix) result.prefix = prefix;
+  const disabled = normalizeBoolean(provider.disabled);
+  if (disabled !== undefined) result.disabled = disabled;
+  const headers = normalizeHeaders(provider.headers);
+  if (headers) result.headers = headers;
+  const models = normalizeModelAliases(provider.models);
+  if (models.length) result.models = models;
+  if (provider.priority !== undefined) result.priority = Number(provider.priority);
+  const disableCooling = normalizeBoolean(provider['disable-cooling']);
+  if (disableCooling !== undefined) result.disableCooling = disableCooling;
+  if (provider['request-retry'] !== undefined) result.requestRetry = Number(provider['request-retry']);
+  if (Array.isArray(provider['request-scoped-errors'])) result.requestScopedErrors = provider['request-scoped-errors'];
+  const authIndex = normalizeAuthIndex(provider['auth-index']);
+  if (authIndex) result.authIndex = authIndex;
+  if (sourceIndex !== undefined) result.sourceIndex = sourceIndex;
+  return result;
+};
+
 const normalizeOauthExcluded = (payload: unknown): Record<string, string[]> | undefined => {
   if (!isRecord(payload)) return undefined;
   const source = payload['oauth-excluded-models'] ?? payload.items ?? payload;
@@ -475,6 +504,13 @@ export const normalizeConfigResponse = (raw: unknown): Config => {
     config.litellm = liteLLMList
       .map((item, index) => normalizeLiteLLMProvider(item, index))
       .filter(Boolean) as LiteLLMProviderConfig[];
+  }
+
+  const openAIChatResponsesList = raw['openai-chat-responses'];
+  if (Array.isArray(openAIChatResponsesList)) {
+    config.openaiChatResponses = openAIChatResponsesList
+      .map((item, index) => normalizeOpenAIChatResponsesProvider(item, index))
+      .filter(Boolean) as OpenAIChatResponsesProviderConfig[];
   }
 
   const oauthExcluded = normalizeOauthExcluded(raw['oauth-excluded-models']);

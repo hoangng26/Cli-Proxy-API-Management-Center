@@ -106,3 +106,20 @@ export interface LiteLLMProviderConfig {
   sourceIndex?: number;
   [key: string]: unknown;
 }
+
+export interface OpenAIChatResponsesProviderConfig {
+  name: string;
+  prefix?: string;
+  baseUrl: string;
+  apiKeyEntries: ApiKeyEntry[];
+  disabled?: boolean;
+  headers?: Record<string, string>;
+  models?: ModelAlias[];
+  priority?: number;
+  disableCooling?: boolean;
+  requestRetry?: number;
+  requestScopedErrors?: Array<Record<string, unknown>>;
+  authIndex?: string;
+  sourceIndex?: number;
+  [key: string]: unknown;
+}

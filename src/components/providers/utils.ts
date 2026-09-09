@@ -236,6 +236,13 @@ export const buildLiteLLMModelsEndpoint = (root: string): string => {
   return value ? `${value}/v1/models` : '';
 };
 
+export const isValidOpenAIChatResponsesRootUrl = (value: string): boolean => isValidLiteLLMRootUrl(value);
+
+export const buildOpenAIChatResponsesEndpoint = (root: string): string => {
+  const value = String(root ?? '').trim().replace(/\/+$/g, '');
+  return value ? `${value}/v1/responses` : '';
+};
+
 export type ProviderRecentUsageMap = Map<string, Map<string, RecentRequestUsageEntry>>;
 
 const EMPTY_RECENT_USAGE_ENTRY: RecentRequestUsageEntry = {

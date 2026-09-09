@@ -242,7 +242,9 @@ export function ProviderSheet({
         route:
           state.brand === 'openaiCompatibility'
             ? '/ai-providers/openai'
-            : state.brand === 'apikeyFun'
+            : state.brand === 'openaiChatResponses'
+              ? '/ai-providers/openai-chat-responses'
+              : state.brand === 'apikeyFun'
               ? '/quick-start'
               : state.brand === 'claudeApi'
                 ? '/ai-providers/claudeapi'

@@ -121,7 +121,7 @@ function buildInitialForm(
           ? ''
           : undefined,
       apiKeyEntries:
-        brand === 'openaiCompatibility' || brand === 'commandcode' || brand === 'litellm'
+        brand === 'openaiCompatibility' || brand === 'commandcode' || brand === 'litellm' || brand === 'openaiChatResponses'
           ? [emptyApiKeyEntry()]
           : undefined,
     };
@@ -130,6 +130,17 @@ function buildInitialForm(
   const raw = resource.raw;
   if (brand === 'litellm') {
     const cfg = raw as import('@/types').LiteLLMProviderConfig;
+    return {
+      apiKey: '', name: cfg.name ?? '', baseUrl: cfg.baseUrl ?? '', proxyUrl: '', prefix: cfg.prefix ?? '',
+      disabled: cfg.disabled === true, disableCooling: cfg.disableCooling === true, priority: cfg.priority,
+      models: cfg.models?.length ? cfg.models.map((m) => ({ name: m.name, alias: m.alias ?? '', priority: m.priority, testModel: m.testModel, thinkingJson: formatJsonObject(m.thinking), thinkingLevels: readThinkingLevels(m.thinking) })) : [emptyModel()],
+      headers: cfg.headers ? Object.entries(cfg.headers).map(([k, v]) => ({ key: k, value: String(v) })) : [emptyHeader()],
+      excludedModelsText: '', apiKeyEntries: cfg.apiKeyEntries?.length ? cfg.apiKeyEntries.map((entry) => ({ apiKey: '', existingApiKey: entry.apiKey, proxyUrl: entry.proxyUrl ?? '', weight: entry.weight, authIndex: entry.authIndex })) : [emptyApiKeyEntry()],
+    };
+  }
+
+  if (brand === 'openaiChatResponses') {
+    const cfg = raw as import('@/types').OpenAIChatResponsesProviderConfig;
     return {
       apiKey: '', name: cfg.name ?? '', baseUrl: cfg.baseUrl ?? '', proxyUrl: '', prefix: cfg.prefix ?? '',
       disabled: cfg.disabled === true, disableCooling: cfg.disableCooling === true, priority: cfg.priority,
@@ -466,7 +477,7 @@ export function BaseProviderForm({
     if (descriptor.baseUrlRequired && !form.baseUrl.trim()) {
       return t('providersPage.form.validation.baseUrlRequired');
     }
-    const usesApiKeyEntries = brand === 'openaiCompatibility' || brand === 'commandcode' || brand === 'litellm';
+    const usesApiKeyEntries = brand === 'openaiCompatibility' || brand === 'commandcode' || brand === 'litellm' || brand === 'openaiChatResponses';
     const weights = [
       ...(usesApiKeyEntries ? (form.apiKeyEntries ?? []).map((entry) => entry.weight) : []),
       ...(!usesApiKeyEntries ? [form.weight] : []),
@@ -648,7 +659,9 @@ export function BaseProviderForm({
               {descriptor.baseUrlRequired ? (
                 <span className={styles.labelHint}>
                   {' '}
-                  · {t('providersPage.form.baseUrlRequiredHint')}
+                  · {brand === 'openaiChatResponses'
+                    ? t('providersPage.form.openaiChatResponsesBaseUrlHint')
+                    : t('providersPage.form.baseUrlRequiredHint')}
                 </span>
               ) : null}
             </label>

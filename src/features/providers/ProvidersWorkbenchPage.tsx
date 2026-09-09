@@ -91,7 +91,7 @@ const getResourceRecentSuccess = (
       usageByProvider
     ).success;
   }
-  if (resource.brand === 'commandcode' || resource.brand === 'litellm') {
+  if (resource.brand === 'commandcode' || resource.brand === 'litellm' || resource.brand === 'openaiChatResponses') {
     return getOpenAIProviderRecentWindowStats(
       resource.raw as CommandCodeProviderConfig | LiteLLMProviderConfig,
       usageByProvider

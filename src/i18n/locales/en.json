@@ -1476,7 +1476,8 @@
       "lmuAI": "LMU AI (Lingmou AI)",
       "infistar": "Infistar",
       "kimi": "Kimi",
-      "litellm": "LiteLLM Proxy"
+      "litellm": "LiteLLM Proxy",
+      "openaiChatResponses": "OpenAI Chat Responses"
     },
     "table": {
       "key": "Key",
@@ -1599,6 +1600,7 @@
       "apiKeyCreatePlaceholder": "Enter API key",
       "apiKeyEditPlaceholder": "Leave empty to keep unchanged",
       "baseUrl": "Base URL",
+      "openaiChatResponsesBaseUrlHint": "Root URL; the backend appends /v1/responses",
       "baseUrlRequiredHint": "Required for this provider",
       "proxyUrl": "Proxy URL",
       "prefix": "Prefix",

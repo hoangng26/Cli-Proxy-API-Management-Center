@@ -12,7 +12,9 @@ import {
   buildCommandCodeGenerateProbeBody,
   buildCommandCodeFixedHeaders,
   buildLiteLLMChatCompletionsEndpoint,
+  buildOpenAIChatResponsesEndpoint,
   isValidLiteLLMRootUrl,
+  isValidOpenAIChatResponsesRootUrl,
 } from '@/components/providers/utils';
 import { buildHeaderObject, hasHeader } from '@/utils/headers';
 import { getErrorMessage } from '@/utils/helpers';
@@ -187,7 +189,7 @@ export function useConnectivityTest(
 
   const runOpenAIKey = useCallback(
     async (idx: number): Promise<boolean> => {
-      if (brand !== 'openaiCompatibility' && brand !== 'commandcode' && brand !== 'litellm') return false;
+      if (brand !== 'openaiCompatibility' && brand !== 'commandcode' && brand !== 'litellm' && brand !== 'openaiChatResponses') return false;
 
       const trimmedBase = baseUrl.trim();
       if (!trimmedBase) {
@@ -197,7 +199,7 @@ export function useConnectivityTest(
         });
         return false;
       }
-      if (brand === 'litellm' && !isValidLiteLLMRootUrl(trimmedBase)) {
+      if ((brand === 'litellm' && !isValidLiteLLMRootUrl(trimmedBase)) || (brand === 'openaiChatResponses' && !isValidOpenAIChatResponsesRootUrl(trimmedBase))) {
         updateOpenaiStatus(idx, { state: 'error', message: messages.endpointInvalid });
         return false;
       }
@@ -206,7 +208,9 @@ export function useConnectivityTest(
           ? buildCommandCodeGenerateEndpoint(trimmedBase)
           : brand === 'litellm'
             ? buildLiteLLMChatCompletionsEndpoint(trimmedBase)
-            : buildOpenAIChatCompletionsEndpoint(trimmedBase);
+            : brand === 'openaiChatResponses'
+              ? buildOpenAIChatResponsesEndpoint(trimmedBase)
+              : buildOpenAIChatCompletionsEndpoint(trimmedBase);
       if (!endpoint) {
         updateOpenaiStatus(idx, {
           state: 'error',
@@ -250,12 +254,14 @@ export function useConnectivityTest(
       const requestBody =
         brand === 'commandcode'
           ? buildCommandCodeGenerateProbeBody(model)
-          : JSON.stringify({
-              model,
-              messages: [{ role: 'user', content: 'Hi' }],
-              stream: false,
-              max_tokens: 5,
-            });
+          : brand === 'openaiChatResponses'
+            ? JSON.stringify({ model, input: 'Hi', stream: false, max_output_tokens: 5 })
+            : JSON.stringify({
+                model,
+                messages: [{ role: 'user', content: 'Hi' }],
+                stream: false,
+                max_tokens: 5,
+              });
 
       updateOpenaiStatus(idx, { state: 'loading', message: '' });
       setInFlight((n) => n + 1);
