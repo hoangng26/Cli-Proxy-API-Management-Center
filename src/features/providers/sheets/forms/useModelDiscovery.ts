@@ -15,6 +15,7 @@ export const MODEL_DISCOVERY_BRANDS: ReadonlyArray<ProviderBrand> = [
   'openaiCompatibility',
   'commandcode',
   'litellm',
+  'openaiChatResponses',
 ];
 
 export const isModelDiscoveryBrand = (brand: ProviderBrand): boolean =>
@@ -106,6 +107,22 @@ export function useModelDiscovery(args: UseModelDiscoveryArgs): UseModelDiscover
             throw firstErr;
           }
         }
+      } else if (brand === 'openaiChatResponses') {
+        const firstEntry = (apiKeyEntries ?? []).find(
+          (entry) =>
+            (entry.apiKey ?? '').trim() ||
+            (entry.existingApiKey ?? '').trim() ||
+            (entry.authIndex ?? '').trim()
+        );
+        const entryKey =
+          (firstEntry?.apiKey ?? '').trim() || (firstEntry?.existingApiKey ?? '').trim();
+        const entryAuthIndex = (firstEntry?.authIndex ?? '').trim() || resolvedAuthIndex;
+        next = await modelsApi.fetchV1ModelsViaApiCall(
+          baseUrl,
+          entryKey,
+          baseHeaders,
+          entryAuthIndex
+        );
       } else if (brand === 'litellm') {
         const firstEntry = (apiKeyEntries ?? []).find(
           (entry) =>

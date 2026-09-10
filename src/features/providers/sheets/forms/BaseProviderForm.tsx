@@ -43,6 +43,7 @@ import { ModelEntriesEditor } from './ModelEntriesEditor';
 import styles from './sharedForm.module.scss';
 import { CLAUDE_API_BASE_URL } from '../../claudeApi';
 import { MAX_CREDENTIAL_WEIGHT } from '@/utils/credentialWeight';
+import { supportsDisableCoolingForBrand } from './providerFormCapabilities';
 
 /** 模块级常量，免得每次渲染都给 picker 一个新数组引用。 */
 const DISABLE_ALL_RULES = [DISABLE_ALL_RULE];
@@ -555,15 +556,7 @@ export function BaseProviderForm({
         ? 'unavailable'
         : 'ready';
   const actualApiKeyEntries = form.apiKeyEntries ?? [];
-  const supportsDisableCooling =
-    brand === 'gemini' ||
-    brand === 'interactions' ||
-    brand === 'codex' ||
-    brand === 'xai' ||
-    brand === 'commandcode' ||
-    isClaudeLikeBrand(brand) ||
-    brand === 'openaiCompatibility' ||
-    brand === 'litellm';
+  const supportsDisableCooling = supportsDisableCoolingForBrand(brand);
   const supportsModelImage = brand === 'openaiCompatibility';
   const singleConnectivity =
     brand === 'codex' || brand === 'xai'

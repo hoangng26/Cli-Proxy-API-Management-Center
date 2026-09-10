@@ -5,6 +5,8 @@ import {
   buildOpenAIChatResponsesEndpoint,
   isValidOpenAIChatResponsesRootUrl,
 } from '@/components/providers/utils';
+import { isModelDiscoveryBrand } from '@/features/providers/sheets/forms/useModelDiscovery';
+import { supportsDisableCoolingForBrand } from '@/features/providers/sheets/forms/providerFormCapabilities';
 
 describe('OpenAI Chat Responses provider', () => {
   test('normalizes the kebab-case management contract', () => {
@@ -45,5 +47,10 @@ describe('OpenAI Chat Responses provider', () => {
     expect(resource.selector).toEqual({ brand: 'openaiChatResponses', name: 'production', index: 2 });
     expect(resource.modelCount).toBe(1);
     expect(resource.apiKeyEntryCount).toBe(1);
+  });
+
+  test('exposes disable cooling and model discovery controls', () => {
+    expect(supportsDisableCoolingForBrand('openaiChatResponses')).toBe(true);
+    expect(isModelDiscoveryBrand('openaiChatResponses')).toBe(true);
   });
 });
