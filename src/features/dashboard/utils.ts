@@ -10,6 +10,7 @@ const PROVIDER_LABELS: Record<string, string> = {
   copilot: 'GitHub Copilot',
   xai: 'xAI',
   vertex: 'Vertex AI',
+  commandcode: 'CommandCode',
   openai: 'OpenAI Compatible',
   'openai-compatibility': 'OpenAI Compatible',
   qwen: 'Qwen',

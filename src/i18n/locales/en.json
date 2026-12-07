@@ -1393,6 +1393,7 @@
           "general": "General catalog",
           "codex": "Codex catalog",
           "devin": "Devin catalog",
+          "commandcode": "CommandCode catalog",
           "placeholder": "Default"
         }
       },
@@ -2270,6 +2271,7 @@
       "xai": "xAI",
       "claude": "Claude",
       "vertex": "Vertex",
+      "commandcode": "CommandCode",
       "openaiCompatibility": "OpenAI Compatible",
       "apikeyFun": "APIKEY.FUN",
       "fennoAI": "FennoAI",

@@ -93,6 +93,16 @@ export function SectionAdvanced({
           disabled={disabled}
           error={getValidationMessage(t, validationErrors?.devinModelCatalog)}
         />
+        <TextSetting
+          fieldId="commandcodeModelCatalog"
+          size="lg"
+          label={t('config_management.visual.additions.modelCatalogs.commandcode')}
+          placeholder={t('config_management.visual.additions.modelCatalogs.placeholder')}
+          value={values.commandcodeModelCatalog}
+          onChange={(commandcodeModelCatalog) => onChange({ commandcodeModelCatalog })}
+          disabled={disabled}
+          error={getValidationMessage(t, validationErrors?.commandcodeModelCatalog)}
+        />
       </SettingList>
 
       <SectionOAuthBehavior

@@ -244,6 +244,7 @@ export type ProviderFamily =
   | 'xai'
   | 'claude'
   | 'vertex'
+  | 'commandcode'
   | 'openai-compatibility';
 export type NativeProviderFamily = Exclude<ProviderFamily, 'openai-compatibility'>;
 type KeyConfig = ProviderKeyConfig | GeminiKeyConfig;
@@ -845,6 +846,17 @@ export const providersApi = {
     updateKey('vertex', apiKey, baseUrl, config),
   deleteVertexConfig: (apiKey: string, baseUrl?: string, source?: ProviderSource) =>
     deleteKey('vertex', apiKey, baseUrl, source),
+  createCommandCodeConfig: (config: ProviderKeyConfig) => createKey('commandcode', config),
+  updateCommandCodeConfig: (
+    apiKey: string,
+    baseUrl: string | undefined,
+    config: ProviderKeyConfig
+  ) => updateKey('commandcode', apiKey, baseUrl, config),
+  deleteCommandCodeConfig: (apiKey: string, baseUrl?: string, source?: ProviderSource) =>
+    deleteKey('commandcode', apiKey, baseUrl, source),
+  async getCommandCodeConfigs() {
+    return normalizeProviderGroups(await getGroups('commandcode')) as ProviderKeyConfig[];
+  },
   async getMetaConfigs() {
     return normalizeProviderGroups(await getGroups('meta')) as ProviderKeyConfig[];
   },
