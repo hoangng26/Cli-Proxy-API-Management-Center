@@ -23,6 +23,7 @@ export type VisualConfigFieldPath =
   | 'modelCatalog'
   | 'codexModelCatalog'
   | 'devinModelCatalog'
+  | 'commandcodeModelCatalog'
   | 'serverId'
   | 'oauthErrorRules'
   | 'trustedProxies'
@@ -169,6 +170,7 @@ export type VisualConfigValues = {
   googleUltraClientSecret: string;
   googleUltraClientVersion: string;
   devinModelCatalog: string;
+  commandcodeModelCatalog: string;
   routingSessionAffinitySubagents: boolean;
   saveCooldownStatus: boolean;
   transientErrorCooldownSeconds: string;
@@ -289,6 +291,7 @@ export const DEFAULT_VISUAL_VALUES: VisualConfigValues = {
   googleUltraClientSecret: '',
   googleUltraClientVersion: '',
   devinModelCatalog: '',
+  commandcodeModelCatalog: '',
   routingSessionAffinitySubagents: true,
   saveCooldownStatus: false,
   transientErrorCooldownSeconds: '',

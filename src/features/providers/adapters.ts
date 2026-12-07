@@ -65,7 +65,7 @@ const truncateForId = (value: string | undefined | null): string => {
 };
 
 function providerKeyToResource(
-  brand: 'gemini' | 'interactions' | 'codex' | 'meta' | 'xai' | 'claude' | 'vertex',
+  brand: 'gemini' | 'interactions' | 'codex' | 'meta' | 'xai' | 'claude' | 'vertex' | 'commandcode',
   config: GeminiKeyConfig | ProviderKeyConfig,
   index: number
 ): ProviderResource {
@@ -139,6 +139,10 @@ export function claudeToResource(config: ProviderKeyConfig, index: number): Prov
 
 export function vertexToResource(config: ProviderKeyConfig, index: number): ProviderResource {
   return providerKeyToResource('vertex', config, index);
+}
+
+export function commandcodeToResource(config: ProviderKeyConfig, index: number): ProviderResource {
+  return providerKeyToResource('commandcode', config, index);
 }
 
 export function openaiToResource(config: OpenAIProviderConfig, index: number): ProviderResource {

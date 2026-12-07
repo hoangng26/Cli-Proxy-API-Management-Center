@@ -1608,6 +1608,7 @@
           "general": "Danh mục chung",
           "codex": "Danh mục Codex",
           "devin": "Danh mục Devin",
+          "commandcode": "Danh mục CommandCode",
           "placeholder": "Mặc định"
         }
       },
@@ -2106,6 +2107,7 @@
       "xai": "xAI",
       "claude": "Claude",
       "vertex": "Vertex",
+      "commandcode": "CommandCode",
       "openaiCompatibility": "Tương thích OpenAI",
       "apikeyFun": "APIKEY.FUN",
       "fennoAI": "FennoAI",

@@ -22,6 +22,7 @@ export type ProviderBrand =
   | 'xai'
   | 'claude'
   | 'vertex'
+  | 'commandcode'
   | 'openaiCompatibility'
   | 'apikeyFun'
   | 'fennoAI'
@@ -45,6 +46,7 @@ export type ProviderResourceSelector =
   | { brand: 'xai'; apiKey: string; baseUrl?: string; index: number }
   | { brand: 'claude'; apiKey: string; baseUrl?: string; index: number }
   | { brand: 'vertex'; apiKey: string; baseUrl?: string; index: number }
+  | { brand: 'commandcode'; apiKey: string; baseUrl?: string; index: number }
   | { brand: 'openaiCompatibility'; name: string; index: number }
   | {
       brand: 'apikeyFun';

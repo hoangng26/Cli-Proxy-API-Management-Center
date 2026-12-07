@@ -14,6 +14,7 @@ export const MODEL_DISCOVERY_BRANDS: ReadonlyArray<ProviderBrand> = [
   'meta',
   'xai',
   'claude',
+  'commandcode',
   'openaiCompatibility',
 ];
 
@@ -128,6 +129,14 @@ export function useModelDiscovery(args: UseModelDiscoveryArgs): UseModelDiscover
           );
         } else if (brand === 'claude') {
           next = await modelsApi.fetchClaudeModelsViaApiCall(
+            baseUrl,
+            key,
+            baseHeaders,
+            transport.authIndex,
+            transport.proxyUrl
+          );
+        } else if (brand === 'commandcode') {
+          next = await modelsApi.fetchCommandCodeModelsViaApiCall(
             baseUrl,
             key,
             baseHeaders,

@@ -17,6 +17,7 @@ const nativeFamilies: ReadonlySet<ProviderBrand> = new Set([
   'xai',
   'claude',
   'vertex',
+  'commandcode',
 ]);
 export const isNativeFamily = (brand: ProviderBrand): brand is NativeProviderFamily =>
   nativeFamilies.has(brand);

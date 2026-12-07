@@ -1392,6 +1392,7 @@
           "general": "Genel Katalog",
           "codex": "Codex Kataloğu",
           "devin": "Devin Kataloğu",
+          "commandcode": "CommandCode Kataloğu",
           "placeholder": "Varsayılan"
         }
       },
@@ -2264,6 +2265,7 @@
       "xai": "xAI",
       "claude": "Claude",
       "vertex": "Vertex",
+      "commandcode": "CommandCode",
       "openaiCompatibility": "OpenAI Uyumlu",
       "apikeyFun": "APIKEY.FUN",
       "fennoAI": "FennoAI",
