@@ -16,6 +16,11 @@ export const ADDITION_FIELDS = [
   { key: 'codexModelCatalog', path: 'models.codex-catalog'.split('.'), kind: 'string' },
   { key: 'devinModelCatalog', path: 'models.devin-catalog'.split('.'), kind: 'string' },
   {
+    key: 'commandcodeModelCatalog',
+    path: 'models.commandcode-catalog'.split('.'),
+    kind: 'string',
+  },
+  {
     key: 'sendKeepaliveBeforeFt',
     path: 'requests.streaming.send-keepalive-before-ft'.split('.'),
     kind: 'boolean',
@@ -156,7 +161,12 @@ export const ICE_KEY = 'codexLiveMediaRelayICEServers';
 export const ICE_PATH = ['oauth', 'providers', 'codex', 'live-media-relay', 'ice-servers'];
 // JSON PATCH cannot represent the full integer range accepted by the Go backend.
 const wideIntegerFields = new Set<string>(['maxRequestBodyBytes', 'tlsHandshakeTimeoutSeconds']);
-const catalogFields = ['modelCatalog', 'codexModelCatalog', 'devinModelCatalog'] as const;
+const catalogFields = [
+  'modelCatalog',
+  'codexModelCatalog',
+  'devinModelCatalog',
+  'commandcodeModelCatalog',
+] as const;
 const guardedScalar = (key: string) =>
   wideIntegerFields.has(key) ||
   key === 'sendKeepaliveBeforeFt' ||
@@ -372,6 +382,7 @@ export function validateVisualAdditions(
     modelCatalog: undefined,
     codexModelCatalog: undefined,
     devinModelCatalog: undefined,
+    commandcodeModelCatalog: undefined,
     maxRequestBodyBytes: undefined,
     tlsHandshakeTimeoutSeconds: undefined,
     transientErrorCooldownSeconds: undefined,

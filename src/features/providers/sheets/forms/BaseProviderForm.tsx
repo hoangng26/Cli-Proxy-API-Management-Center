@@ -105,6 +105,7 @@ const emptyApiKeyEntry = (): ApiKeyEntryInput => ({
 });
 const META_API_BASE_URL = 'https://api.meta.ai/v1';
 const XAI_API_BASE_URL = 'https://api.x.ai/v1';
+const COMMANDCODE_API_BASE_URL = 'https://api.commandcode.ai';
 
 const stripDisableAllRule = (list?: string[]): string[] =>
   (list ?? []).filter((s) => s.trim() !== '*');
@@ -125,7 +126,14 @@ function buildInitialForm(
     return {
       apiKey: '',
       name: '',
-      baseUrl: brand === 'meta' ? META_API_BASE_URL : brand === 'xai' ? XAI_API_BASE_URL : '',
+      baseUrl:
+        brand === 'meta'
+          ? META_API_BASE_URL
+          : brand === 'xai'
+            ? XAI_API_BASE_URL
+            : brand === 'commandcode'
+              ? COMMANDCODE_API_BASE_URL
+              : '',
       proxyUrl: '',
       prefix: '',
       disabled: false,

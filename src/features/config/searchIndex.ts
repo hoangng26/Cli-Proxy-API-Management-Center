@@ -612,6 +612,15 @@ export const CONFIG_FIELD_SEARCH_INDEX: ConfigFieldSearchEntry[] = [
     keywords: ['catalog', 'devin', 'url'],
   },
   {
+    fieldId: 'commandcodeModelCatalog',
+    sectionId: 'advanced',
+    labelKey: L('additions.modelCatalogs.commandcode'),
+    qualifierKey: L('additions.modelCatalogs.title'),
+    hintKey: L('additions.modelCatalogs.hint'),
+    yamlKeys: ['models', 'commandcode-catalog'],
+    keywords: ['catalog', 'commandcode', 'url'],
+  },
+  {
     fieldId: 'quotaAntigravityCredits',
     sectionId: 'advanced',
     labelKey: L('sections.advanced.antigravity_credits'),

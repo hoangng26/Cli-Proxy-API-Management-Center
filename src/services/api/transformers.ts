@@ -426,6 +426,10 @@ export const normalizeConfigResponse = (raw: unknown): Config => {
     at('api-keys.vertex'),
     'vertex'
   ) as ProviderKeyConfig[];
+  config.commandcodeApiKeys = normalizeProviderGroups(
+    at('api-keys.commandcode'),
+    'commandcode'
+  ) as ProviderKeyConfig[];
   config.openaiCompatibility = normalizeProviderGroups(
     at('api-keys.openai-compatibility'),
     'openai-compatibility'

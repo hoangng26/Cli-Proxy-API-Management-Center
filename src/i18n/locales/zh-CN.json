@@ -1360,6 +1360,7 @@
           "general": "通用目录",
           "codex": "Codex 目录",
           "devin": "Devin 目录",
+          "commandcode": "CommandCode 目录",
           "placeholder": "默认"
         }
       },
@@ -2230,6 +2231,7 @@
       "xai": "xAI",
       "claude": "Claude",
       "vertex": "Vertex",
+      "commandcode": "CommandCode",
       "openaiCompatibility": "OpenAI 兼容",
       "apikeyFun": "APIKEY.FUN",
       "fennoAI": "FennoAI",

@@ -128,6 +128,9 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
         case 'vertex-api-key':
           nextConfig.vertexApiKeys = value as Config['vertexApiKeys'];
           break;
+        case 'commandcode-api-key':
+          nextConfig.commandcodeApiKeys = value as Config['commandcodeApiKeys'];
+          break;
         case 'openai-compatibility':
           nextConfig.openaiCompatibility = value as Config['openaiCompatibility'];
           break;

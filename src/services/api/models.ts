@@ -12,6 +12,7 @@ import { isRecord } from '@/utils/helpers';
 
 const DEFAULT_CLAUDE_BASE_URL = 'https://api.anthropic.com';
 const DEFAULT_GEMINI_BASE_URL = 'https://generativelanguage.googleapis.com';
+const DEFAULT_COMMANDCODE_BASE_URL = 'https://api.commandcode.ai';
 const DEFAULT_ANTHROPIC_VERSION = '2023-06-01';
 const CLAUDE_MODELS_IN_FLIGHT = new Map<string, Promise<ReturnType<typeof normalizeModelList>>>();
 const GEMINI_MODELS_IN_FLIGHT = new Map<string, Promise<ReturnType<typeof normalizeModelList>>>();
@@ -68,6 +69,15 @@ const buildGeminiModelsEndpoint = (baseUrl: string): string => {
   trimmed = trimmed.replace(/\/v1beta\/models$/i, '');
   trimmed = trimmed.replace(/\/v1beta(?:\/.*)?$/i, '');
   return `${trimmed}/v1beta/models`;
+};
+
+const buildCommandCodeModelsEndpoint = (baseUrl: string): string => {
+  const normalized = normalizeApiBase(baseUrl);
+  const fallback = normalized || DEFAULT_COMMANDCODE_BASE_URL;
+  let trimmed = fallback.replace(/\/+$/g, '');
+  trimmed = trimmed.replace(/\/provider\/v1\/models$/i, '');
+  trimmed = trimmed.replace(/\/provider\/v1(?:\/.*)?$/i, '');
+  return `${trimmed}/provider/v1/models`;
 };
 
 const stripGeminiModelResourceName = (value: string): string => {
@@ -135,6 +145,45 @@ export const modelsApi = {
     proxyUrl?: string
   ) {
     const endpoint = buildV1ModelsEndpoint(baseUrl);
+    if (!endpoint) {
+      throw new Error('Invalid base url');
+    }
+
+    const trimmedAuthIndex = authIndex?.trim() || undefined;
+    const resolvedHeaders = { ...headers };
+    if (apiKey && !hasHeader(resolvedHeaders, 'authorization')) {
+      resolvedHeaders.Authorization = `Bearer ${apiKey}`;
+    } else if (trimmedAuthIndex && !hasHeader(resolvedHeaders, 'authorization')) {
+      resolvedHeaders.Authorization = 'Bearer $TOKEN$';
+    }
+
+    const result = await apiCallApi.request({
+      authIndex: trimmedAuthIndex,
+      proxy_url: proxyUrl?.trim() || undefined,
+      method: 'GET',
+      url: endpoint,
+      header: Object.keys(resolvedHeaders).length ? resolvedHeaders : undefined,
+    });
+
+    if (result.statusCode < 200 || result.statusCode >= 300) {
+      throw new Error(getApiCallErrorMessage(result));
+    }
+
+    const payload = result.body ?? result.bodyText;
+    return normalizeModelList(payload, { dedupe: true });
+  },
+
+  /**
+   * Fetch CommandCode models from /provider/v1/models via api-call.
+   */
+  async fetchCommandCodeModelsViaApiCall(
+    baseUrl: string,
+    apiKey?: string,
+    headers: Record<string, string> = {},
+    authIndex?: string,
+    proxyUrl?: string
+  ) {
+    const endpoint = buildCommandCodeModelsEndpoint(baseUrl);
     if (!endpoint) {
       throw new Error('Invalid base url');
     }

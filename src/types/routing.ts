@@ -26,6 +26,7 @@ export const ROUTING_KEY_FAMILIES = [
   'xai',
   'claude',
   'vertex',
+  'commandcode',
 ] as const;
 
 export type RoutingKeyFamily = (typeof ROUTING_KEY_FAMILIES)[number];
