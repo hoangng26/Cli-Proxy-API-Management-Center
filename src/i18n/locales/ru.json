@@ -1381,6 +1381,7 @@
           "general": "Общий каталог",
           "codex": "Каталог Codex",
           "devin": "Каталог Devin",
+          "commandcode": "Каталог CommandCode",
           "placeholder": "По умолчанию"
         }
       },
@@ -2257,6 +2258,7 @@
       "xai": "xAI",
       "claude": "Claude",
       "vertex": "Vertex",
+      "commandcode": "CommandCode",
       "openaiCompatibility": "OpenAI-совместимый",
       "apikeyFun": "APIKEY.FUN",
       "fennoAI": "FennoAI",

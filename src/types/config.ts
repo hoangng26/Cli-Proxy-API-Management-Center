@@ -30,6 +30,7 @@ export interface Config {
   xaiApiKeys?: ProviderKeyConfig[];
   claudeApiKeys?: ProviderKeyConfig[];
   vertexApiKeys?: ProviderKeyConfig[];
+  commandcodeApiKeys?: ProviderKeyConfig[];
   openaiCompatibility?: OpenAIProviderConfig[];
   oauthExcludedModels?: Record<string, string[]>;
   raw?: Record<string, unknown>;
@@ -54,5 +55,6 @@ export type RawConfigSection =
   | 'xai-api-key'
   | 'claude-api-key'
   | 'vertex-api-key'
+  | 'commandcode-api-key'
   | 'openai-compatibility'
   | 'oauth-excluded-models';

@@ -38,6 +38,7 @@ const KEY_FAMILY_CHANNELS: Record<RoutingKeyFamily, string> = {
   xai: 'xai',
   claude: 'claude',
   vertex: 'vertex',
+  commandcode: 'commandcode',
 };
 
 export class RoutingConflictError extends Error {

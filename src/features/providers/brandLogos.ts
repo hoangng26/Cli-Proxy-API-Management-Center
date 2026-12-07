@@ -1,4 +1,5 @@
 import claudeLogo from '@/assets/icons/claude.svg';
+import commandcodeLogo from '@/assets/icons/commandcode.svg';
 import codexLogo from '@/assets/icons/codex.svg';
 import metaLogo from '@/assets/icons/meta.svg';
 import devinLightLogo from '@/assets/icons/devin.svg';
@@ -36,6 +37,7 @@ export const PROVIDER_LOGOS: Record<ProviderBrandLogoKey, ProviderBrandLogo> = {
   devin: { src: devinLightLogo, darkSrc: devinDarkLogo, transparent: true },
   xai: { src: xaiLightLogo, darkSrc: xaiDarkLogo, transparent: true },
   vertex: { src: vertexLogo },
+  commandcode: { src: commandcodeLogo, transparent: true },
   openaiCompatibility: { src: openaiLightLogo, darkSrc: openaiDarkLogo, transparent: true },
   apikeyFun: { src: apikeyFunLogo },
   fennoAI: { src: fennoAILogo, transparent: true },

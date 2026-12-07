@@ -1367,6 +1367,7 @@
           "general": "일반 카탈로그",
           "codex": "Codex 카탈로그",
           "devin": "Devin 카탈로그",
+          "commandcode": "CommandCode 카탈로그",
           "placeholder": "기본값"
         }
       },
@@ -2239,6 +2240,7 @@
       "xai": "xAI",
       "claude": "Claude",
       "vertex": "Vertex",
+      "commandcode": "CommandCode",
       "openaiCompatibility": "OpenAI 호환",
       "apikeyFun": "APIKEY.FUN",
       "fennoAI": "FennoAI",

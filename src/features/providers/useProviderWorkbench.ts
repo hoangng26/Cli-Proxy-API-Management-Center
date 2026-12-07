@@ -21,6 +21,7 @@ import {
   apiKeyFunToResource,
   claudeToResource,
   codexToResource,
+  commandcodeToResource,
   fennoAIToResource,
   geminiToResource,
   interactionsToResource,
@@ -154,7 +155,7 @@ const buildModelAliases = (
     .filter((m) => m.name);
 
 export const buildProviderKeyConfig = (
-  brand: 'gemini' | 'interactions' | 'codex' | 'meta' | 'xai' | 'claude' | 'vertex',
+  brand: 'gemini' | 'interactions' | 'codex' | 'meta' | 'xai' | 'claude' | 'vertex' | 'commandcode',
   input: ProviderEntryFormInput,
   existing?: ProviderKeyConfig | null
 ): ProviderKeyConfig => {
@@ -529,6 +530,11 @@ export const buildProviderGroups = (config: Config): ProviderGroup[] => {
       case 'vertex':
         resources = (config.vertexApiKeys ?? []).map((item, index) =>
           vertexToResource(item, index)
+        );
+        break;
+      case 'commandcode':
+        resources = (config.commandcodeApiKeys ?? []).map((item, index) =>
+          commandcodeToResource(item, index)
         );
         break;
       case 'openaiCompatibility':

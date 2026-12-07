@@ -18,6 +18,7 @@ const FAMILY_BRANDS: Record<string, ProviderBrand> = {
   xai: 'xai',
   claude: 'claude',
   vertex: 'vertex',
+  commandcode: 'commandcode',
   'openai-compatibility': 'openaiCompatibility',
 };
 

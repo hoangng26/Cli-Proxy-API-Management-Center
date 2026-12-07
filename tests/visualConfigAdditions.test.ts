@@ -106,7 +106,12 @@ describe('visual config additions', () => {
   });
 
   test('model catalog sources allow backend URLs and absolute paths, and clear independently', () => {
-    for (const key of ['modelCatalog', 'codexModelCatalog', 'devinModelCatalog'] as const) {
+    for (const key of [
+      'modelCatalog',
+      'codexModelCatalog',
+      'devinModelCatalog',
+      'commandcodeModelCatalog',
+    ] as const) {
       for (const source of [
         '',
         'http://localhost:8317/models',
@@ -127,20 +132,35 @@ describe('visual config additions', () => {
         expect(errors({ [key]: source })[key]).toBe('invalid_catalog_source');
       }
     }
-    const yaml = 'models: {catalog: /models.json, devin-catalog: /devin.json}';
+    const yaml =
+      'models: {catalog: /models.json, devin-catalog: /devin.json, commandcode-catalog: /cc.json}';
     const config = runVisualConfig(yaml, [{ modelCatalog: '' }]);
     expect(parseDocument(config.applyVisualChangesToYaml(yaml)).toJS().models).toEqual({
       'devin-catalog': '/devin.json',
+      'commandcode-catalog': '/cc.json',
+    });
+    const ccConfig = runVisualConfig('models: {}\n', [
+      { commandcodeModelCatalog: 'https://example.com/cc.json' },
+    ]);
+    expect(
+      parseDocument(ccConfig.applyVisualChangesToYaml('models: {}\n')).toJS().models
+    ).toEqual({
+      'commandcode-catalog': 'https://example.com/cc.json',
     });
   });
 
   test('catalog edits cannot change sibling sources through a shared scalar or map', () => {
     for (const yaml of [
-      'models: {catalog: &src /original, codex-catalog: *src, devin-catalog: *src}',
-      'shared: &models {catalog: /original, codex-catalog: /original, devin-catalog: /original}\nmodels: *models',
-      'models: &models {catalog: /original, codex-catalog: /original, devin-catalog: /original}\nshared: *models',
+      'models: {catalog: &src /original, codex-catalog: *src, devin-catalog: *src, commandcode-catalog: *src}',
+      'shared: &models {catalog: /original, codex-catalog: /original, devin-catalog: /original, commandcode-catalog: /original}\nmodels: *models',
+      'models: &models {catalog: /original, codex-catalog: /original, devin-catalog: /original, commandcode-catalog: /original}\nshared: *models',
     ]) {
-      for (const key of ['modelCatalog', 'codexModelCatalog', 'devinModelCatalog'] as const) {
+      for (const key of [
+        'modelCatalog',
+        'codexModelCatalog',
+        'devinModelCatalog',
+        'commandcodeModelCatalog',
+      ] as const) {
         for (const value of ['/changed', '']) {
           const config = runVisualConfig(yaml, [{ [key]: value }]);
           expect(() => config.applyVisualChangesToYaml(yaml)).toThrow(
