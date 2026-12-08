@@ -3,7 +3,12 @@
  * 与基线 /config 返回结构保持一致（内部使用驼峰形式）
  */
 
-import type { GeminiKeyConfig, ProviderKeyConfig, OpenAIProviderConfig } from './provider';
+import type {
+  GeminiKeyConfig,
+  ProviderKeyConfig,
+  OpenAIProviderConfig,
+  OpenAIChatResponsesProviderConfig,
+} from './provider';
 
 export interface QuotaExceededConfig {
   antigravityCredits?: boolean;
@@ -32,6 +37,7 @@ export interface Config {
   vertexApiKeys?: ProviderKeyConfig[];
   commandcodeApiKeys?: ProviderKeyConfig[];
   openaiCompatibility?: OpenAIProviderConfig[];
+  openaiChatResponses?: OpenAIChatResponsesProviderConfig[];
   oauthExcludedModels?: Record<string, string[]>;
   raw?: Record<string, unknown>;
 }
@@ -57,4 +63,5 @@ export type RawConfigSection =
   | 'vertex-api-key'
   | 'commandcode-api-key'
   | 'openai-compatibility'
+  | 'openai-chat-responses'
   | 'oauth-excluded-models';

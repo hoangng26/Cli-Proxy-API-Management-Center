@@ -72,6 +72,8 @@ export interface ApiKeyEntry {
   apiKey: string;
   proxyUrl?: string;
   weight?: number;
+  websockets?: boolean | null;
+  connectionPool?: ConnectionPool;
   authIndex?: string;
 }
 
@@ -130,8 +132,14 @@ export interface OpenAIProviderConfig extends ProviderRuntimePolicy, ProviderBeh
   models?: ModelAlias[];
   priority?: number;
   disableCooling?: boolean;
+  connectionPool?: ConnectionPool;
   authIndex?: string;
   /** Original index in the backend openai-compatibility array. */
   sourceIndex?: number;
   [key: string]: unknown;
+}
+
+export interface OpenAIChatResponsesProviderConfig extends OpenAIProviderConfig {
+  websockets?: boolean;
+  connectionPool?: ConnectionPool;
 }
