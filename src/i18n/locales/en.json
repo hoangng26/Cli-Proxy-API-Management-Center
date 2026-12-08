@@ -2246,10 +2246,12 @@
       "apikeyFun": "APIKEY.FUN",
       "fennoAI": "FennoAI",
       "qiniuCloud": "Qiniu Cloud",
-      "kimi": "Kimi"
+      "kimi": "Kimi",
+      "litellm": "LiteLLM"
     },
     "providerDescriptions": {
-      "openaiChatResponses": "OpenAI Responses API (/v1/responses) upstream for Chat Completions and multi-protocol clients"
+      "openaiChatResponses": "OpenAI Responses API (/v1/responses) upstream for Chat Completions and multi-protocol clients",
+      "litellm": "LiteLLM Proxy upstream forwarding native OpenAI Chat, OpenAI Responses, and Anthropic Messages protocols"
     },
     "table": {
       "metrics": {
@@ -2433,7 +2435,8 @@
         "advanced": "Advanced"
       },
       "headerName": "Header name",
-      "headerValue": "Header value"
+      "headerValue": "Header value",
+      "litellmBaseUrlHint": "Accepts LiteLLM Proxy root URL (e.g. https://litellm.example.com) or /v1; trailing /v1 is normalized."
     },
     "delete": {
       "title": "Delete resource",

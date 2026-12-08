@@ -62,6 +62,33 @@ export const buildOpenAIChatCompletionsEndpoint = (baseUrl: string): string => {
   return `${trimmed}/chat/completions`;
 };
 
+export const normalizeLiteLLMRootUrl = (baseUrl: string): string => {
+  const trimmed = normalizeUpstreamBaseUrl(baseUrl);
+  if (!trimmed) return '';
+  return trimmed.replace(/\/v1$/i, '').replace(/\/+$/g, '');
+};
+
+export const isValidLiteLLMRootUrl = (baseUrl: string): boolean => {
+  const raw = String(baseUrl || '').trim();
+  if (!raw) return false;
+  try {
+    const parsed = new URL(raw);
+    return (parsed.protocol === 'http:' || parsed.protocol === 'https:') && Boolean(parsed.host);
+  } catch {
+    return false;
+  }
+};
+
+export const buildLiteLLMModelsEndpoint = (baseUrl: string): string => {
+  const root = normalizeLiteLLMRootUrl(baseUrl);
+  return root ? `${root}/v1/models` : '';
+};
+
+export const buildLiteLLMChatCompletionsEndpoint = (baseUrl: string): string => {
+  const root = normalizeLiteLLMRootUrl(baseUrl);
+  return root ? `${root}/v1/chat/completions` : '';
+};
+
 const buildResponsesEndpoint = (baseUrl: string, allowBareResponsesSuffix = false): string => {
   const trimmed = normalizeUpstreamBaseUrl(baseUrl);
   if (!trimmed) return '';

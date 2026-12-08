@@ -2089,10 +2089,12 @@
       "fennoAI": "FennoAI",
       "qiniuCloud": "Qiniu Cloud",
       "kimi": "Kimi",
-      "meta": "Muse (Meta)"
+      "meta": "Muse (Meta)",
+      "litellm": "LiteLLM"
     },
     "providerDescriptions": {
-      "openaiChatResponses": "Upstream OpenAI Responses API (/v1/responses) cho Chat Completions và các client đa giao thức"
+      "openaiChatResponses": "Upstream OpenAI Responses API (/v1/responses) cho Chat Completions và các client đa giao thức",
+      "litellm": "Upstream LiteLLM Proxy chuyển tiếp trực tiếp các giao thức OpenAI Chat, OpenAI Responses và Anthropic Messages"
     },
     "table": {
       "metrics": {
@@ -2276,7 +2278,8 @@
         "advanced": "Nâng cao"
       },
       "headerName": "Tên header",
-      "headerValue": "Giá trị header"
+      "headerValue": "Giá trị header",
+      "litellmBaseUrlHint": "Hỗ trợ URL gốc của LiteLLM Proxy (ví dụ: https://litellm.example.com) hoặc /v1; hậu tố /v1 sẽ được chuẩn hóa."
     },
     "delete": {
       "title": "Xóa tài nguyên",

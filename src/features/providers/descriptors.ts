@@ -223,6 +223,26 @@ export const PROVIDER_DESCRIPTORS: Record<ProviderBrand, ProviderDescriptor> = {
     supportsApiKeyEntries: true,
     sheetSize: 'lg',
   },
+  litellm: {
+    id: 'litellm',
+    supportsRequestScopedErrors: true,
+    supportsName: true,
+    supportsApiKey: false,
+    supportsDisabled: true,
+    supportsBaseUrl: true,
+    baseUrlRequired: true,
+    supportsProxyUrl: false,
+    supportsPrefix: true,
+    supportsModels: true,
+    supportsHeaders: true,
+    supportsExcludedModels: true,
+    supportsPriority: true,
+    supportsTestModel: true,
+    supportsWebsockets: false,
+    supportsCloak: false,
+    supportsApiKeyEntries: true,
+    sheetSize: 'lg',
+  },
   apikeyFun: {
     id: 'apikeyFun',
     supportsRequestScopedErrors: true,
@@ -329,7 +349,8 @@ export const getProviderBehaviorCapabilities = (brand: ProviderBrand) => ({
   alphaSearch: brand === 'codex',
   disableCodexCloaking: brand === 'codex',
   rebuildMidSystemMessage: brand === 'claude',
-  supportPromptCacheKey: brand === 'openaiCompatibility' || brand === 'openaiChatResponses',
+  supportPromptCacheKey:
+    brand === 'openaiCompatibility' || brand === 'openaiChatResponses' || brand === 'litellm',
 });
 
 export interface ProviderModelCapabilities {
@@ -344,13 +365,14 @@ export const getProviderModelCapabilities = (brand: ProviderBrand): ProviderMode
   maxContextLength: brand !== 'vertex',
   isCompat: brand !== 'vertex',
   configurationUpdate: brand === 'codex',
-  modalities: brand === 'openaiCompatibility' || brand === 'openaiChatResponses',
+  modalities:
+    brand === 'openaiCompatibility' || brand === 'openaiChatResponses' || brand === 'litellm',
 });
 
-export type NamedOpenAIBrand = 'openaiCompatibility' | 'openaiChatResponses';
+export type NamedOpenAIBrand = 'openaiCompatibility' | 'openaiChatResponses' | 'litellm';
 
 export const isNamedOpenAIBrand = (brand: ProviderBrand): brand is NamedOpenAIBrand =>
-  brand === 'openaiCompatibility' || brand === 'openaiChatResponses';
+  brand === 'openaiCompatibility' || brand === 'openaiChatResponses' || brand === 'litellm';
 
 export const PROVIDER_BRAND_ORDER: ProviderBrand[] = [
   'kimi',
@@ -364,6 +386,7 @@ export const PROVIDER_BRAND_ORDER: ProviderBrand[] = [
   'commandcode',
   'openaiCompatibility',
   'openaiChatResponses',
+  'litellm',
   'apikeyFun',
   'fennoAI',
   'qiniuCloud',

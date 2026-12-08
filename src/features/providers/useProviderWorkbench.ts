@@ -13,6 +13,7 @@ import type {
   Config,
   ProviderSource,
   GeminiKeyConfig,
+  LiteLLMProviderConfig,
   ModelAlias,
   OpenAIChatResponsesProviderConfig,
   OpenAIProviderConfig,
@@ -26,6 +27,7 @@ import {
   fennoAIToResource,
   geminiToResource,
   interactionsToResource,
+  litellmToResource,
   metaToResource,
   openaiChatResponsesToResource,
   openaiToResource,
@@ -346,14 +348,22 @@ export const buildOpenAIConfig = (
     models: models.length ? models : undefined,
     priority: input.priority,
   };
-  if (brand === 'openaiChatResponses') {
+  if (brand === 'openaiChatResponses' || brand === 'litellm') {
     if (input.connectionPool !== undefined) {
       next.connectionPool = input.connectionPool;
     } else {
       delete next.connectionPool;
     }
-    if (input.websockets !== undefined) {
+    if (brand === 'openaiChatResponses' && input.websockets !== undefined) {
       (next as OpenAIChatResponsesProviderConfig).websockets = input.websockets;
+    }
+    if (brand === 'litellm') {
+      const excludedModels = buildExcludedModels(input.excludedModelsText, false, brand);
+      if (excludedModels?.length) {
+        (next as LiteLLMProviderConfig).excludedModels = excludedModels;
+      } else {
+        delete (next as LiteLLMProviderConfig).excludedModels;
+      }
     }
   }
   return next;
@@ -573,6 +583,9 @@ export const buildProviderGroups = (config: Config): ProviderGroup[] => {
         resources = (config.openaiChatResponses ?? []).map((item, index) =>
           openaiChatResponsesToResource(item, index)
         );
+        break;
+      case 'litellm':
+        resources = (config.litellm ?? []).map((item, index) => litellmToResource(item, index));
         break;
       case 'apikeyFun': {
         const sponsorResource = apiKeyFunToResource(bundles.get(brand)!.bundle);
@@ -816,6 +829,8 @@ export function useProviderWorkbench(): UseProviderWorkbenchResult {
           await providersApi.createOpenAIChatResponsesProvider(
             buildOpenAIConfig(input, null, brand)
           );
+        } else if (brand === 'litellm') {
+          await providersApi.createLiteLLMProvider(buildOpenAIConfig(input, null, brand));
         } else if (
           brand === 'apikeyFun' ||
           brand === 'fennoAI' ||
@@ -856,6 +871,12 @@ export function useProviderWorkbench(): UseProviderWorkbenchResult {
             selector.name,
             selector.index,
             buildOpenAIConfig(input, resource.raw as OpenAIChatResponsesProviderConfig, brand)
+          );
+        } else if (brand === 'litellm' && selector.brand === 'litellm') {
+          await providersApi.updateLiteLLMProvider(
+            selector.name,
+            selector.index,
+            buildOpenAIConfig(input, resource.raw as LiteLLMProviderConfig, brand)
           );
         } else if (
           brand === 'aiCodeMirror' ||
@@ -900,6 +921,15 @@ export function useProviderWorkbench(): UseProviderWorkbenchResult {
             (item, index) => (item.sourceIndex ?? index) !== sel.index
           );
           updateConfigValue('openai-chat-responses', next);
+        } else if (sel.brand === 'litellm') {
+          await providersApi.deleteLiteLLMProvider(
+            sel.index,
+            (resource.raw as LiteLLMProviderConfig).source
+          );
+          const next = (config?.litellm ?? []).filter(
+            (item, index) => (item.sourceIndex ?? index) !== sel.index
+          );
+          updateConfigValue('litellm', next);
         } else if (
           sel.brand === 'apikeyFun' ||
           sel.brand === 'fennoAI' ||
@@ -976,6 +1006,12 @@ export function useProviderWorkbench(): UseProviderWorkbenchResult {
             selector.index,
             disabled,
             (resource.raw as OpenAIChatResponsesProviderConfig).source
+          );
+        } else if (brand === 'litellm' && selector.brand === 'litellm') {
+          await providersApi.updateLiteLLMProviderDisabled(
+            selector.index,
+            disabled,
+            (resource.raw as LiteLLMProviderConfig).source
           );
         } else if (
           brand === 'aiCodeMirror' ||

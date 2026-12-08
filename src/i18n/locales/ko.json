@@ -2246,10 +2246,12 @@
       "apikeyFun": "APIKEY.FUN",
       "fennoAI": "FennoAI",
       "qiniuCloud": "Qiniu Cloud",
-      "kimi": "Kimi"
+      "kimi": "Kimi",
+      "litellm": "LiteLLM"
     },
     "providerDescriptions": {
-      "openaiChatResponses": "Chat Completions 및 다중 프로토콜 클라이언트를 위한 OpenAI Responses API (/v1/responses) 업스트림"
+      "openaiChatResponses": "Chat Completions 및 다중 프로토콜 클라이언트를 위한 OpenAI Responses API (/v1/responses) 업스트림",
+      "litellm": "네이티브 OpenAI Chat, OpenAI Responses 및 Anthropic Messages 프로토콜을 전달하는 LiteLLM Proxy 업스트림"
     },
     "table": {
       "metrics": {
@@ -2433,7 +2435,8 @@
         "advanced": "고급"
       },
       "headerName": "헤더 이름",
-      "headerValue": "헤더 값"
+      "headerValue": "헤더 값",
+      "litellmBaseUrlHint": "LiteLLM Proxy 루트 URL(예: https://litellm.example.com) 또는 /v1을 지원합니다. 끝의 /v1은 정규화됩니다."
     },
     "delete": {
       "title": "리소스 삭제",
