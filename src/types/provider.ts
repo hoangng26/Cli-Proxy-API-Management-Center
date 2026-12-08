@@ -134,12 +134,11 @@ export interface OpenAIProviderConfig extends ProviderRuntimePolicy, ProviderBeh
   disableCooling?: boolean;
   connectionPool?: ConnectionPool;
   authIndex?: string;
-  /** Original index in the backend openai-compatibility array. */
+  /** Original index in the backend openai-compatibility or openai-chat-responses array. */
   sourceIndex?: number;
   [key: string]: unknown;
 }
 
 export interface OpenAIChatResponsesProviderConfig extends OpenAIProviderConfig {
   websockets?: boolean;
-  connectionPool?: ConnectionPool;
 }

@@ -12,9 +12,11 @@ import { authFilesApi } from './authFiles';
 import { guardConfigConnection } from './configValue';
 import type { AuthFileItem } from '@/types/authFile';
 import {
+  ROUTING_COMPAT_FAMILIES,
   ROUTING_COMPAT_FAMILY,
   ROUTING_KEY_FAMILIES,
   type RoutingBoard,
+  type RoutingCompatFamily,
   type RoutingKeyFamily,
   type RoutingMember,
   type RoutingPlan,
@@ -197,17 +199,17 @@ function keyMembers(raw: unknown, family: RoutingKeyFamily): RoutingMember[] {
   return members;
 }
 
-function compatMembers(raw: unknown): RoutingMember[] {
+function compatMembers(raw: unknown, family: RoutingCompatFamily): RoutingMember[] {
   const members: RoutingMember[] = [];
-  readGroups(raw, ROUTING_COMPAT_FAMILY).forEach((group, groupIndex) => {
+  readGroups(raw, family).forEach((group, groupIndex) => {
     if (!isRecord(group)) return;
     const keys = Array.isArray(group.keys) ? group.keys.filter(isRecord) : [];
     const name = readText(group.name);
     const models = readModelIds(group.models);
     members.push({
-      key: `compat:${groupIndex}`,
+      key: family === ROUTING_COMPAT_FAMILY ? `compat:${groupIndex}` : `compat:${family}:${groupIndex}`,
       kind: 'compat',
-      family: ROUTING_COMPAT_FAMILY,
+      family,
       name: name || `#${groupIndex + 1}`,
       detail: readHost(group['base-url']),
       priority: readInteger(group.priority) ?? 0,
@@ -227,6 +229,7 @@ function compatMembers(raw: unknown): RoutingMember[] {
       cooldowns: null,
       location: {
         kind: 'compat',
+        family,
         groupIndex,
         name,
         keys: keys.map((key) => ({
@@ -277,7 +280,7 @@ export function buildRoutingBoard(raw: unknown, files: readonly AuthFileItem[]):
   return {
     members: [
       ...ROUTING_KEY_FAMILIES.flatMap((family) => keyMembers(raw, family)),
-      ...compatMembers(raw),
+      ...ROUTING_COMPAT_FAMILIES.flatMap((family) => compatMembers(raw, family)),
       ...files.flatMap((file) => credentialMember(file) ?? []),
     ],
     settings: readRoutingSettings(raw),
@@ -380,7 +383,7 @@ export function buildRoutingConfigPatch(
       if (priority !== undefined) key.priority = priority;
       if (weights?.[0] !== undefined) setWeight(key, weights[0]);
     } else if (location.kind === 'compat') {
-      const group = familyGroups(ROUTING_COMPAT_FAMILY)[location.groupIndex];
+      const group = familyGroups(location.family)[location.groupIndex];
       if (!isRecord(group) || readText(group.name) !== location.name) {
         throw new RoutingConflictError();
       }

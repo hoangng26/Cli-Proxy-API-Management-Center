@@ -750,7 +750,11 @@ const updateNamedProviderDisabled = async (
 ) => {
   await mutateProviderGroups(family, (groups) => {
     const index = findNamedSource(groups, source);
-    groups[index] = stripAuthIndex({ ...groups[index], disabled });
+    const next = stripAuthIndex({ ...groups[index], disabled });
+    if (Array.isArray(next.keys)) {
+      next.keys = next.keys.map((key) => (isRecord(key) ? stripAuthIndex(key) : key));
+    }
+    groups[index] = next;
     return groups;
   });
 };

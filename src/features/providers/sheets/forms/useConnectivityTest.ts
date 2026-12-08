@@ -222,6 +222,7 @@ export function useConnectivityTest(
       .map((it) => `${it.name}:${it.alias ?? ''}:${it.useMaxCompletionTokens === true}`)
       .join('|');
     return [
+      brand,
       baseUrl,
       proxyUrl ?? '',
       (testModel ?? '').trim(),
@@ -231,7 +232,7 @@ export function useConnectivityTest(
       h,
       m,
     ].join('||');
-  }, [apiKey, authIndex, baseUrl, proxyUrl, fallbackApiKey, testModel, formHeaders, models]);
+  }, [brand, apiKey, authIndex, baseUrl, proxyUrl, fallbackApiKey, testModel, formHeaders, models]);
 
   const lastSignatureRef = useRef(signature);
   useEffect(() => {

@@ -36,7 +36,13 @@ import {
 } from '@/features/providers/sheets/forms/useConnectivityTest';
 import { getProviderKeyCounts } from '@/features/dashboard/hooks/useDashboardOverview';
 import { providerLabel } from '@/features/dashboard/utils';
+import { buildRoutingPlan, draftFromBoard, moveMember } from '@/features/routing/logic';
 import { MemberCard } from '@/features/routing/components/MemberCard';
+import {
+  RoutingConflictError,
+  buildRoutingBoard,
+  buildRoutingConfigPatch,
+} from '@/services/api/routing';
 import type { OpenAIChatResponsesProviderConfig } from '@/types';
 import type { RoutingMember } from '@/types/routing';
 import { mockConditionalProviderWrites } from './helpers/conditionalProviderWrites';
@@ -461,12 +467,14 @@ describe('openai-chat-responses v8 normalization, store, and CRUD', () => {
       { 'api-key': 'same', custom: 'first' },
     ]);
 
-    // Verify disable toggle and delete
+    // Verify disable toggle and delete strip auth-index from group and nested keys
     b.groups()[0]['auth-index'] = 'group-meta-before-disable';
+    (b.groups()[0].keys as Record<string, unknown>[])[0]['auth-index'] = 'key-meta-before-disable';
     const beforeDisable = (await providersApi.getOpenAIChatResponsesProviders())[0];
     await providersApi.updateOpenAIChatResponsesProviderDisabled(0, true, beforeDisable.source);
     expect(b.groups()[0].disabled).toBe(true);
     expect(b.groups()[0]).not.toHaveProperty('auth-index');
+    expect((b.groups()[0].keys as Record<string, unknown>[])[0]).not.toHaveProperty('auth-index');
 
     const beforeDelete = (await providersApi.getOpenAIChatResponsesProviders())[0];
     await providersApi.deleteOpenAIChatResponsesProvider(0, beforeDelete.source);
@@ -861,6 +869,7 @@ describe('openaiChatResponses workbench, adapters, discovery, connectivity, dash
       cooldowns: null,
       location: {
         kind: 'compat',
+        family: 'openai-chat-responses',
         groupIndex: 0,
         name: 'resp-main',
         keys: [{ apiKey: 'sk-resp-key-1', proxyUrl: '' }],
@@ -884,6 +893,119 @@ describe('openaiChatResponses workbench, adapters, discovery, connectivity, dash
       })
     );
     expect(memberHtml).toContain('<img');
+  });
+
+  test('buildRoutingBoard surfaces openai-chat-responses alongside openai-compatibility and buildRoutingConfigPatch patches api-keys.openai-chat-responses', () => {
+    const raw = {
+      'api-keys': {
+        'openai-compatibility': [
+          {
+            name: 'compat-main',
+            'base-url': 'https://compat.example.invalid/v1',
+            priority: 20,
+            models: [{ name: 'gpt-4o' }],
+            keys: [{ 'api-key': 'sk-compat-1', weight: 1 }],
+          },
+        ],
+        'openai-chat-responses': [
+          {
+            name: 'resp-main',
+            'base-url': 'https://responses.example.invalid/v1',
+            priority: 10,
+            prefix: 'resp',
+            auth_index: 'resp-group-auth',
+            models: [{ name: 'gpt-5', alias: 'gpt-5-resp' }],
+            keys: [
+              { 'api-key': 'sk-resp-1', 'auth-index': 'resp-key-1' },
+              { 'api-key': 'sk-resp-2', weight: 2, 'proxy-url': 'http://proxy.invalid:8080' },
+            ],
+          },
+          {
+            name: 'resp-keyless',
+            'base-url': 'https://keyless.example.invalid/v1',
+            priority: 0,
+            disabled: true,
+            keys: [],
+          },
+        ],
+      },
+    };
+
+    const board = buildRoutingBoard(raw, []);
+    const byKey = new Map(board.members.map((member) => [member.key, member]));
+
+    const compatMember = byKey.get('compat:0');
+    expect(compatMember).toMatchObject({
+      kind: 'compat',
+      family: 'openai-compatibility',
+      name: 'compat-main',
+      priority: 20,
+      location: { kind: 'compat', family: 'openai-compatibility', groupIndex: 0 },
+    });
+
+    const respMember = byKey.get('compat:openai-chat-responses:0');
+    expect(respMember).toMatchObject({
+      kind: 'compat',
+      family: 'openai-chat-responses',
+      name: 'resp-main',
+      detail: 'responses.example.invalid',
+      priority: 10,
+      prefix: 'resp',
+      keyCount: 2,
+      disabled: false,
+      modelSource: { type: 'list', models: ['gpt-5-resp'] },
+      location: {
+        kind: 'compat',
+        family: 'openai-chat-responses',
+        groupIndex: 0,
+        name: 'resp-main',
+        keys: [
+          { apiKey: 'sk-resp-1', proxyUrl: '' },
+          { apiKey: 'sk-resp-2', proxyUrl: 'http://proxy.invalid:8080' },
+        ],
+      },
+    });
+    expect(respMember?.weights.map((slot) => slot.weight)).toEqual([null, 2]);
+
+    const keylessRespMember = byKey.get('compat:openai-chat-responses:1');
+    expect(keylessRespMember).toMatchObject({
+      kind: 'compat',
+      family: 'openai-chat-responses',
+      name: 'resp-keyless',
+      keyCount: 1,
+      disabled: true,
+    });
+
+    const draft = draftFromBoard(board);
+    draft.tiers = moveMember(draft.tiers, 'compat:openai-chat-responses:0', {
+      kind: 'tier',
+      tierId: 'p20',
+    });
+    draft.weights['compat:openai-chat-responses:0'] = [5, 2];
+
+    const plan = buildRoutingPlan(board, draft);
+    const patch = buildRoutingConfigPatch(raw, board, plan) as Record<string, unknown>;
+    const apiKeysPatch = patch['api-keys'] as Record<string, unknown[]>;
+
+    expect(apiKeysPatch['openai-compatibility']).toBeUndefined();
+    expect(apiKeysPatch['openai-chat-responses']).toHaveLength(2);
+    expect(apiKeysPatch['openai-chat-responses'][0]).toEqual({
+      name: 'resp-main',
+      'base-url': 'https://responses.example.invalid/v1',
+      priority: 20,
+      prefix: 'resp',
+      models: [{ name: 'gpt-5', alias: 'gpt-5-resp' }],
+      keys: [
+        { 'api-key': 'sk-resp-1', weight: 5 },
+        { 'api-key': 'sk-resp-2', weight: 2, 'proxy-url': 'http://proxy.invalid:8080' },
+      ],
+    });
+    expect(JSON.stringify(patch)).not.toContain('auth_index');
+    expect(JSON.stringify(patch)).not.toContain('auth-index');
+
+    const conflicted = structuredClone(raw);
+    conflicted['api-keys']['openai-chat-responses'][0].keys.reverse();
+    expect(() => buildRoutingConfigPatch(conflicted, board, plan)).toThrow(RoutingConflictError);
   });
 
   test('all 7 locale JSON files contain openaiChatResponses title, description, and base-URL hint keys', () => {
