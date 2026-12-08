@@ -2242,10 +2242,14 @@
       "vertex": "Vertex",
       "commandcode": "CommandCode",
       "openaiCompatibility": "OpenAI Compatible",
+      "openaiChatResponses": "OpenAI Chat Responses",
       "apikeyFun": "APIKEY.FUN",
       "fennoAI": "FennoAI",
       "qiniuCloud": "Qiniu Cloud",
       "kimi": "Kimi"
+    },
+    "providerDescriptions": {
+      "openaiChatResponses": "OpenAI Responses API (/v1/responses) upstream for Chat Completions and multi-protocol clients"
     },
     "table": {
       "metrics": {
@@ -2360,6 +2364,7 @@
       "apiKeyCreatePlaceholder": "Enter API key",
       "apiKeyEditPlaceholder": "Leave empty to keep unchanged",
       "baseUrl": "Base URL",
+      "openaiChatResponsesBaseUrlHint": "Accepts host root (e.g. https://api.openai.com), /v1, or a full /responses URL.",
       "proxyUrl": "Proxy URL",
       "prefix": "Prefix",
       "priority": "Priority",

@@ -22,6 +22,7 @@ import { serializeModelOptions } from './providerModels';
 import { applyNativeDisabled } from './nativeDisabled';
 import type {
   GeminiKeyConfig,
+  OpenAIChatResponsesProviderConfig,
   OpenAIProviderConfig,
   ProviderKeyConfig,
   ApiKeyEntry,
@@ -54,10 +55,20 @@ const serializeModelAliases = (models?: ModelAlias[], includeOpenAIFields = fals
         .filter(Boolean)
     : undefined;
 
-const serializeApiKeyEntry = (entry: ApiKeyEntry) => {
-  const payload: Record<string, unknown> = { 'api-key': entry.apiKey };
+const serializeApiKeyEntry = (
+  entry: ApiKeyEntry,
+  source?: { group: Record<string, unknown>; keyIndex: number }
+) => {
+  const payload: Record<string, unknown> = {
+    'api-key': entry.apiKey,
+    ...serializeConnectionPool({
+      connectionPool: entry.connectionPool,
+      source: source ? { ...source, groupIndex: 0 } : undefined,
+    }),
+  };
   if (entry.proxyUrl) payload['proxy-url'] = entry.proxyUrl;
   if (entry.weight !== undefined) payload.weight = entry.weight;
+  if (entry.websockets !== undefined) payload.websockets = entry.websockets;
   return payload;
 };
 
@@ -212,10 +223,14 @@ const serializeGeminiKey = (config: GeminiKeyConfig) => {
   return payload;
 };
 
-const serializeOpenAIProvider = (provider: OpenAIProviderConfig) => {
+const serializeNamedGroup = (
+  provider: OpenAIProviderConfig | OpenAIChatResponsesProviderConfig,
+  family: NamedOpenAIProviderFamily = 'openai-compatibility'
+) => {
   const payload: Record<string, unknown> = {
     name: provider.name,
     'base-url': provider.baseUrl,
+    ...serializeConnectionPool(provider),
     ...serializeRuntimePolicy(provider),
     keys: Array.isArray(provider.apiKeyEntries)
       ? provider.apiKeyEntries.map((entry) => serializeApiKeyEntry(entry))
@@ -223,6 +238,12 @@ const serializeOpenAIProvider = (provider: OpenAIProviderConfig) => {
   };
   if (provider.prefix?.trim()) payload.prefix = provider.prefix.trim();
   if (provider.disabled !== undefined) payload.disabled = provider.disabled;
+  if (
+    family === 'openai-chat-responses' &&
+    (provider as OpenAIChatResponsesProviderConfig).websockets !== undefined
+  ) {
+    payload.websockets = (provider as OpenAIChatResponsesProviderConfig).websockets;
+  }
   if (provider.supportPromptCacheKey !== undefined)
     payload['support-prompt-cache-key'] = provider.supportPromptCacheKey;
   const headers = serializeHeaders(provider.headers);
@@ -236,6 +257,7 @@ const serializeOpenAIProvider = (provider: OpenAIProviderConfig) => {
 
 export { normalizeNativeProviderGroup, type NativeProviderGroupConfig };
 
+export type NamedOpenAIProviderFamily = 'openai-compatibility' | 'openai-chat-responses';
 export type ProviderFamily =
   | 'gemini'
   | 'interactions'
@@ -245,8 +267,13 @@ export type ProviderFamily =
   | 'claude'
   | 'vertex'
   | 'commandcode'
-  | 'openai-compatibility';
-export type NativeProviderFamily = Exclude<ProviderFamily, 'openai-compatibility'>;
+  | NamedOpenAIProviderFamily;
+export type NativeProviderFamily = Exclude<ProviderFamily, NamedOpenAIProviderFamily>;
+type NamedProviderConfig<F extends NamedOpenAIProviderFamily> = F extends 'openai-chat-responses'
+  ? OpenAIChatResponsesProviderConfig
+  : OpenAIProviderConfig;
+const isNamedOpenAIFamily = (family: ProviderFamily): family is NamedOpenAIProviderFamily =>
+  family === 'openai-compatibility' || family === 'openai-chat-responses';
 type KeyConfig = ProviderKeyConfig | GeminiKeyConfig;
 const equal = (a: unknown, b: unknown): boolean => {
   if (a === b) return true;
@@ -320,7 +347,7 @@ const putGroups = (
   client.put(
     `/config/api-keys/${family}`,
     groups.map((group) => ({
-      ...cleanModelTestFields(family === 'openai-compatibility' ? removeTestModel(group) : group),
+      ...cleanModelTestFields(isNamedOpenAIFamily(family) ? removeTestModel(group) : group),
       keys: (group.keys as unknown[]).map((key) =>
         isRecord(key) ? cleanModelTestFields(key) : key
       ),
@@ -368,14 +395,21 @@ export const applyProviderChanges = (
   raw: Record<string, unknown>,
   before: Record<string, unknown>,
   after: Record<string, unknown>,
-  inherited?: Record<string, unknown>
+  inherited?: Record<string, unknown>,
+  preserveOmittedWebsocketsFalse = true
 ) => {
   const next = { ...raw };
   for (const field of new Set([...Object.keys(before), ...Object.keys(after)])) {
     if (equal(before[field], after[field])) continue;
     // The row form displays an omitted WebSocket flag as off. Do not materialize
     // that default when editing another field (preserve missing/null on disk).
-    if (field === 'websockets' && before[field] === undefined && after[field] === false) continue;
+    if (
+      preserveOmittedWebsocketsFalse &&
+      field === 'websockets' &&
+      before[field] === undefined &&
+      after[field] === false
+    )
+      continue;
     if (after[field] !== undefined) {
       const fieldRaw = raw[field] ?? inherited?.[field];
       if (isRecord(fieldRaw) && isRecord(before[field]) && isRecord(after[field])) {
@@ -603,10 +637,132 @@ const deleteKey = async (
   });
   return { groups, groupIndex, group: groups[groupIndex] };
 };
-const serializeOpenAIGroup = serializeOpenAIProvider;
-const findOpenAISource = (groups: Record<string, unknown>[], source?: ProviderSource): number => {
+const stripAuthIndex = (value: Record<string, unknown>) => {
+  if (!Object.prototype.hasOwnProperty.call(value, 'auth-index')) return value;
+  const next = { ...value };
+  delete next['auth-index'];
+  return next;
+};
+const findNamedSource = (groups: Record<string, unknown>[], source?: ProviderSource): number => {
   if (!source) throw conflict();
   return locateProviderGroup(groups, source);
+};
+const getNamedProviders = async <F extends NamedOpenAIProviderFamily>(
+  family: F
+): Promise<NamedProviderConfig<F>[]> =>
+  normalizeProviderGroups(await getGroups(family), family) as NamedProviderConfig<F>[];
+const createNamedProvider = async <F extends NamedOpenAIProviderFamily>(
+  family: F,
+  config: NamedProviderConfig<F>
+) => {
+  const payload = serializeNamedGroup(config, family);
+  applyPolicyIntent(payload, {}, config, { ...payload });
+  await mutateProviderGroups(family, (groups) => [...groups, payload]);
+};
+const updateNamedProvider = async <F extends NamedOpenAIProviderFamily>(
+  family: F,
+  config: NamedProviderConfig<F>
+) => {
+  await mutateProviderGroups(family, (groups) => {
+    const index = findNamedSource(groups, config.source);
+    const original = (
+      normalizeProviderGroups([groups[index]], family) as NamedProviderConfig<F>[]
+    )[0];
+    if (!original) throw conflict();
+    const before = serializeNamedGroup(original, family);
+    const after = serializeNamedGroup(config, family);
+    const next = applyProviderChanges(groups[index], before, after);
+    applyPolicyIntent(next, groups[index], config, after);
+    delete next['auth-index'];
+    preserveModelMetadata(
+      next,
+      groups[index].models,
+      before.models,
+      after.models,
+      original.models,
+      config.models,
+      (models) => serializeModelAliases(models, true)
+    );
+    const sameKeyRows = equal(
+      original.apiKeyEntries.map((entry) => entry.sourceIndex),
+      config.apiKeyEntries.map((entry) => entry.sourceIndex)
+    );
+    if (!equal(before.keys, after.keys) || !sameKeyRows) {
+      const rawKeys = groups[index].keys as Record<string, unknown>[];
+      const used = new Set<number>();
+      // Keyless members are valid backend credentials, but are not rows in the key editor.
+      const visible = new Set(original.apiKeyEntries.map((entry) => entry.sourceIndex));
+      const keys: Record<string, unknown>[] = [];
+      let cursor = 0;
+      const keepHiddenBefore = (end: number) => {
+        for (; cursor < end; cursor++) {
+          if (!visible.has(cursor)) keys.push(rawKeys[cursor]);
+        }
+      };
+      for (const entry of config.apiKeyEntries) {
+        // API keys alone are not identities: the same key can use different proxies.
+        const keyIndex = entry.sourceIndex;
+        if (keyIndex === undefined) {
+          keepHiddenBefore(rawKeys.length);
+          keys.push(serializeApiKeyEntry(entry));
+          continue;
+        }
+        if (used.has(keyIndex) || !isRecord(rawKeys[keyIndex])) throw conflict();
+        used.add(keyIndex);
+        const old = normalizeApiKeyEntry(rawKeys[keyIndex]);
+        if (!old) throw conflict();
+        const key = applyProviderChanges(
+          rawKeys[keyIndex],
+          serializeApiKeyEntry(old, { group: groups[index], keyIndex }),
+          serializeApiKeyEntry(entry, { group: groups[index], keyIndex }),
+          undefined,
+          false
+        );
+        delete key['auth-index'];
+        keepHiddenBefore(keyIndex);
+        keys.push(key);
+      }
+      keepHiddenBefore(rawKeys.length);
+      next.keys = keys;
+    } else if (Array.isArray(next.keys)) {
+      const visible = new Set(original.apiKeyEntries.map((entry) => entry.sourceIndex));
+      if (
+        next.keys.some(
+          (key, keyIndex) =>
+            visible.has(keyIndex) &&
+            isRecord(key) &&
+            Object.prototype.hasOwnProperty.call(key, 'auth-index')
+        )
+      ) {
+        next.keys = next.keys.map((key, keyIndex) =>
+          visible.has(keyIndex) && isRecord(key) ? stripAuthIndex(key) : key
+        );
+      }
+    }
+    groups[index] = next;
+    return groups;
+  });
+};
+const updateNamedProviderDisabled = async (
+  family: NamedOpenAIProviderFamily,
+  disabled: boolean,
+  source?: ProviderSource
+) => {
+  await mutateProviderGroups(family, (groups) => {
+    const index = findNamedSource(groups, source);
+    const next = stripAuthIndex({ ...groups[index], disabled });
+    if (Array.isArray(next.keys)) {
+      next.keys = next.keys.map((key) => (isRecord(key) ? stripAuthIndex(key) : key));
+    }
+    groups[index] = next;
+    return groups;
+  });
+};
+const deleteNamedProvider = async (family: NamedOpenAIProviderFamily, source?: ProviderSource) => {
+  await mutateProviderGroups(family, (groups) => {
+    const index = findNamedSource(groups, source);
+    return groups.filter((_, i) => i !== index);
+  });
 };
 
 // All group editor operations replace a family list, never an array index path. Bind the
@@ -863,88 +1019,28 @@ export const providersApi = {
   async getVertexConfigs() {
     return normalizeProviderGroups(await getGroups('vertex')) as ProviderKeyConfig[];
   },
-  async getOpenAIProviders() {
-    return normalizeProviderGroups(
-      await getGroups('openai-compatibility'),
-      'openai-compatibility'
-    ) as OpenAIProviderConfig[];
-  },
-  async createOpenAIProvider(config: OpenAIProviderConfig) {
-    await mutateProviderGroups('openai-compatibility', (groups) => [
-      ...groups,
-      serializeOpenAIGroup(config),
-    ]);
-  },
-  async updateOpenAIProvider(_name: string, _index: number, config: OpenAIProviderConfig) {
-    await mutateProviderGroups('openai-compatibility', (groups) => {
-      const index = findOpenAISource(groups, config.source);
-      const original = (
-        normalizeProviderGroups([groups[index]], 'openai-compatibility') as OpenAIProviderConfig[]
-      )[0];
-      const before = serializeOpenAIGroup(original);
-      const after = serializeOpenAIGroup(config);
-      const next = applyProviderChanges(groups[index], before, after);
-      applyPolicyIntent(next, groups[index], config, after);
-      preserveModelMetadata(
-        next,
-        groups[index].models,
-        before.models,
-        after.models,
-        original.models,
-        config.models,
-        (models) => serializeModelAliases(models, true)
-      );
-      if (!equal(before.keys, after.keys)) {
-        const rawKeys = groups[index].keys as Record<string, unknown>[];
-        const used = new Set<number>();
-        // Keyless members are valid backend credentials, but are not rows in the key editor.
-        const visible = new Set(original.apiKeyEntries.map((entry) => entry.sourceIndex));
-        const keys: Record<string, unknown>[] = [];
-        let cursor = 0;
-        const keepHiddenBefore = (end: number) => {
-          for (; cursor < end; cursor++) {
-            if (!visible.has(cursor)) keys.push(rawKeys[cursor]);
-          }
-        };
-        for (const entry of config.apiKeyEntries) {
-          // API keys alone are not identities: the same key can use different proxies.
-          const keyIndex = entry.sourceIndex;
-          if (keyIndex === undefined) {
-            keepHiddenBefore(rawKeys.length);
-            keys.push(serializeApiKeyEntry(entry));
-            continue;
-          }
-          if (used.has(keyIndex) || !isRecord(rawKeys[keyIndex])) throw conflict();
-          used.add(keyIndex);
-          const old = normalizeApiKeyEntry(rawKeys[keyIndex]);
-          if (!old) throw conflict();
-          const key = applyProviderChanges(
-            rawKeys[keyIndex],
-            serializeApiKeyEntry(old),
-            serializeApiKeyEntry(entry)
-          );
-          delete key['auth-index'];
-          keepHiddenBefore(keyIndex);
-          keys.push(key);
-        }
-        keepHiddenBefore(rawKeys.length);
-        next.keys = keys;
-      }
-      groups[index] = next;
-      return groups;
-    });
-  },
-  async updateOpenAIProviderDisabled(_index: number, disabled: boolean, source?: ProviderSource) {
-    await mutateProviderGroups('openai-compatibility', (groups) => {
-      const index = findOpenAISource(groups, source);
-      groups[index] = { ...groups[index], disabled };
-      return groups;
-    });
-  },
-  async deleteOpenAIProvider(_index: number, source?: ProviderSource) {
-    await mutateProviderGroups('openai-compatibility', (groups) => {
-      const index = findOpenAISource(groups, source);
-      return groups.filter((_, i) => i !== index);
-    });
-  },
+  getOpenAIProviders: () => getNamedProviders('openai-compatibility'),
+  createOpenAIProvider: (config: OpenAIProviderConfig) =>
+    createNamedProvider('openai-compatibility', config),
+  updateOpenAIProvider: (_name: string, _index: number, config: OpenAIProviderConfig) =>
+    updateNamedProvider('openai-compatibility', config),
+  updateOpenAIProviderDisabled: (_index: number, disabled: boolean, source?: ProviderSource) =>
+    updateNamedProviderDisabled('openai-compatibility', disabled, source),
+  deleteOpenAIProvider: (_index: number, source?: ProviderSource) =>
+    deleteNamedProvider('openai-compatibility', source),
+  getOpenAIChatResponsesProviders: () => getNamedProviders('openai-chat-responses'),
+  createOpenAIChatResponsesProvider: (config: OpenAIChatResponsesProviderConfig) =>
+    createNamedProvider('openai-chat-responses', config),
+  updateOpenAIChatResponsesProvider: (
+    _name: string,
+    _index: number,
+    config: OpenAIChatResponsesProviderConfig
+  ) => updateNamedProvider('openai-chat-responses', config),
+  updateOpenAIChatResponsesProviderDisabled: (
+    _index: number,
+    disabled: boolean,
+    source?: ProviderSource
+  ) => updateNamedProviderDisabled('openai-chat-responses', disabled, source),
+  deleteOpenAIChatResponsesProvider: (_index: number, source?: ProviderSource) =>
+    deleteNamedProvider('openai-chat-responses', source),
 };

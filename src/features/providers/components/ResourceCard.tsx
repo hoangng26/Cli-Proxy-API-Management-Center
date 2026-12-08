@@ -4,6 +4,7 @@ import { IconEye, IconPencil, IconTrash2 } from '@/components/ui/icons';
 import { ToggleSwitch } from '@/components/ui/ToggleSwitch';
 import { ProviderStatusBar } from '@/components/providers/ProviderStatusBar';
 import { getSponsorBaseUrl, isSponsorResource, type ResourceUsage } from '../resourceView';
+import { isNamedOpenAIBrand } from '../descriptors';
 import type { ProviderResource } from '../types';
 import styles from './ResourceCard.module.scss';
 import statusBarStyles from './providerStatusBar.module.scss';
@@ -49,7 +50,7 @@ export function ResourceCard({
   const subParts: string[] = [];
   if (sponsor) {
     subParts.push(resource.apiKeyPreview ?? t('providersPage.status.notConfigured'));
-  } else if (resource.brand === 'openaiCompatibility') {
+  } else if (isNamedOpenAIBrand(resource.brand)) {
     const extra = resource.apiKeyEntryCount > 1 ? ` +${resource.apiKeyEntryCount - 1}` : '';
     subParts.push(`${resource.apiKeyPreview ?? '—'}${extra}`);
   } else {
@@ -105,14 +106,19 @@ export function ResourceCard({
     );
   } else {
     chips.push(metric('models', t('providersPage.table.metrics.models'), resource.modelCount));
-    if (resource.brand === 'openaiCompatibility') {
+    if (isNamedOpenAIBrand(resource.brand)) {
       chips.push(metric('keys', t('providersPage.table.metrics.keys'), resource.apiKeyEntryCount));
     }
     chips.push(metric('headers', t('providersPage.table.metrics.headers'), resource.headerCount));
     if (resource.priority !== 0) {
       chips.push(metric('priority', t('providersPage.toolbar.sort.priority'), resource.priority));
     }
-    if ((resource.brand === 'codex' || resource.brand === 'xai') && resource.flags.websockets) {
+    if (
+      (resource.brand === 'codex' ||
+        resource.brand === 'xai' ||
+        resource.brand === 'openaiChatResponses') &&
+      resource.flags.websockets
+    ) {
       chips.push(tag('ws', t('providersPage.table.websocketsTag')));
     }
     if (resource.brand === 'claude' && resource.flags.cloakEnabled) {

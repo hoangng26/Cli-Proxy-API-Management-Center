@@ -2084,11 +2084,15 @@
       "vertex": "Vertex",
       "commandcode": "CommandCode",
       "openaiCompatibility": "Tương thích OpenAI",
+      "openaiChatResponses": "OpenAI Chat Responses",
       "apikeyFun": "APIKEY.FUN",
       "fennoAI": "FennoAI",
       "qiniuCloud": "Qiniu Cloud",
       "kimi": "Kimi",
       "meta": "Muse (Meta)"
+    },
+    "providerDescriptions": {
+      "openaiChatResponses": "Upstream OpenAI Responses API (/v1/responses) cho Chat Completions và các client đa giao thức"
     },
     "table": {
       "metrics": {
@@ -2203,6 +2207,7 @@
       "apiKeyCreatePlaceholder": "Nhập API key",
       "apiKeyEditPlaceholder": "Để trống nếu không đổi",
       "baseUrl": "Base URL",
+      "openaiChatResponsesBaseUrlHint": "Hỗ trợ URL gốc (ví dụ: https://api.openai.com), /v1 hoặc URL /responses đầy đủ.",
       "proxyUrl": "URL Proxy",
       "prefix": "Tiền tố",
       "priority": "Ưu tiên",

@@ -2233,10 +2233,14 @@
       "vertex": "Vertex",
       "commandcode": "CommandCode",
       "openaiCompatibility": "OpenAI 兼容",
+      "openaiChatResponses": "OpenAI Chat Responses",
       "apikeyFun": "APIKEY.FUN",
       "fennoAI": "FennoAI",
       "qiniuCloud": "七牛云",
       "kimi": "Kimi"
+    },
+    "providerDescriptions": {
+      "openaiChatResponses": "面向 Chat Completions 与多协议客户端的 OpenAI Responses API (/v1/responses) 上游"
     },
     "table": {
       "metrics": {
@@ -2351,6 +2355,7 @@
       "apiKeyCreatePlaceholder": "输入 API 密钥",
       "apiKeyEditPlaceholder": "留空表示不修改",
       "baseUrl": "服务地址",
+      "openaiChatResponsesBaseUrlHint": "支持根地址（如 https://api.openai.com）、/v1 或完整的 /responses 地址。",
       "proxyUrl": "代理 URL",
       "prefix": "前缀",
       "priority": "优先级",

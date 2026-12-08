@@ -1,9 +1,10 @@
-import type { ProviderFamily } from './providers';
+import type { NamedOpenAIProviderFamily, ProviderFamily } from './providers';
 import type {
   ApiKeyEntry,
   CloakConfig,
   GeminiKeyConfig,
   ModelAlias,
+  OpenAIChatResponsesProviderConfig,
   OpenAIProviderConfig,
   ProviderKeyConfig,
 } from '@/types';
@@ -110,12 +111,17 @@ const normalizeApiKeyEntry = (entry: unknown): ApiKeyEntry | null => {
   const proxyUrl = record?.['proxy-url'];
   const weight = readCredentialWeight(record?.weight);
   const authIndex = normalizeAuthIndex(record?.['auth-index']);
+  const connectionPool = normalizeConnectionPool(record?.['connection-pool']);
 
   const result: ApiKeyEntry = {
     apiKey: trimmed,
     proxyUrl: proxyUrl ? String(proxyUrl) : undefined,
   };
   if (weight !== undefined) result.weight = weight;
+  if (typeof record?.websockets === 'boolean' || record?.websockets === null) {
+    result.websockets = record.websockets;
+  }
+  if (connectionPool) result.connectionPool = connectionPool;
   if (authIndex) result.authIndex = authIndex;
   return result;
 };
@@ -276,8 +282,9 @@ const normalizeGeminiKeyConfig = (item: unknown): GeminiKeyConfig | null => {
 
 const normalizeOpenAIProvider = (
   provider: unknown,
-  sourceIndex?: number
-): OpenAIProviderConfig | null => {
+  sourceIndex?: number,
+  family: NamedOpenAIProviderFamily = 'openai-compatibility'
+): OpenAIProviderConfig | OpenAIChatResponsesProviderConfig | null => {
   if (!isRecord(provider)) return null;
   const name = provider.name;
   const baseUrl = provider['base-url'];
@@ -285,9 +292,9 @@ const normalizeOpenAIProvider = (
 
   const apiKeyEntries = Array.isArray(provider.keys)
     ? (provider.keys
-        .map((entry, sourceIndex) => {
+        .map((entry, entryIndex) => {
           const normalized = normalizeApiKeyEntry(entry);
-          return normalized ? { ...normalized, sourceIndex } : null;
+          return normalized ? { ...normalized, sourceIndex: entryIndex } : null;
         })
         .filter(Boolean) as ApiKeyEntry[])
     : [];
@@ -296,13 +303,21 @@ const normalizeOpenAIProvider = (
   const models = normalizeModelAliases(provider.models);
   const priority = provider.priority;
 
-  const result: OpenAIProviderConfig = {
+  const result: OpenAIProviderConfig | OpenAIChatResponsesProviderConfig = {
     name: String(name),
     baseUrl: String(baseUrl),
     apiKeyEntries,
     ...normalizeRuntimePolicy(provider),
   };
 
+  const connectionPool = normalizeConnectionPool(provider['connection-pool']);
+  if (connectionPool) result.connectionPool = connectionPool;
+  if (family === 'openai-chat-responses') {
+    const websockets = normalizeBoolean(provider.websockets);
+    if (websockets !== undefined) {
+      (result as OpenAIChatResponsesProviderConfig).websockets = websockets;
+    }
+  }
   const supportPromptCacheKey = normalizeBoolean(provider['support-prompt-cache-key']);
   if (supportPromptCacheKey !== undefined) result.supportPromptCacheKey = supportPromptCacheKey;
   const disabled = normalizeBoolean(provider.disabled);
@@ -313,7 +328,12 @@ const normalizeOpenAIProvider = (
   if (prefix) result.prefix = prefix;
   if (headers) result.headers = headers;
   if (models.length) result.models = models;
-  if (priority !== undefined) result.priority = Number(priority);
+  if (priority !== undefined && priority !== null && String(priority).trim() !== '') {
+    const parsed = Number(priority);
+    if (Number.isFinite(parsed)) {
+      result.priority = parsed;
+    }
+  }
   const authIndex = normalizeAuthIndex(provider['auth-index']);
   if (authIndex) result.authIndex = authIndex;
   if (sourceIndex !== undefined) result.sourceIndex = sourceIndex;
@@ -343,13 +363,20 @@ export const supportsEndpointOnlyKey = (family?: ProviderFamily) =>
   family === 'claude' ||
   family === 'xai';
 
+const isNamedOpenAIProviderFamily = (
+  family?: ProviderFamily
+): family is NamedOpenAIProviderFamily =>
+  family === 'openai-compatibility' || family === 'openai-chat-responses';
+
 /** Resolve effective values for display only; retain the complete persisted group for writes. */
 export const normalizeProviderGroups = (groups: unknown, family?: ProviderFamily) => {
   if (!Array.isArray(groups)) return [];
-  return groups.flatMap<ProviderKeyConfig | OpenAIProviderConfig>((group, groupIndex) => {
+  return groups.flatMap<
+    ProviderKeyConfig | OpenAIProviderConfig | OpenAIChatResponsesProviderConfig
+  >((group, groupIndex) => {
     if (!isRecord(group) || !Array.isArray(group.keys)) return [];
-    if (family === 'openai-compatibility') {
-      const config = normalizeOpenAIProvider(group, groupIndex);
+    if (isNamedOpenAIProviderFamily(family)) {
+      const config = normalizeOpenAIProvider(group, groupIndex, family);
       return config ? [{ ...config, source: { groupIndex, group, groups } }] : [];
     }
     return group.keys.flatMap((key, keyIndex) => {
@@ -434,6 +461,10 @@ export const normalizeConfigResponse = (raw: unknown): Config => {
     at('api-keys.openai-compatibility'),
     'openai-compatibility'
   ) as OpenAIProviderConfig[];
+  config.openaiChatResponses = normalizeProviderGroups(
+    at('api-keys.openai-chat-responses'),
+    'openai-chat-responses'
+  ) as OpenAIChatResponsesProviderConfig[];
   config.oauthExcludedModels = normalizeOauthExcluded(at('oauth.excluded-models'));
   return config;
 };

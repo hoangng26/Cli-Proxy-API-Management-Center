@@ -2242,10 +2242,14 @@
       "vertex": "Vertex",
       "commandcode": "CommandCode",
       "openaiCompatibility": "OpenAI Uyumlu",
+      "openaiChatResponses": "OpenAI Chat Responses",
       "apikeyFun": "APIKEY.FUN",
       "fennoAI": "FennoAI",
       "qiniuCloud": "Qiniu Cloud",
       "kimi": "Kimi"
+    },
+    "providerDescriptions": {
+      "openaiChatResponses": "Chat Completions ve çoklu protokol istemcileri için OpenAI Responses API (/v1/responses) üst akışı"
     },
     "table": {
       "metrics": {
@@ -2360,6 +2364,7 @@
       "apiKeyCreatePlaceholder": "API Anahtarını Gir",
       "apiKeyEditPlaceholder": "Değişmeden Tutmak için Boş Bırak",
       "baseUrl": "Temel URL",
+      "openaiChatResponsesBaseUrlHint": "Ana bilgisayar kökünü (ör. https://api.openai.com), /v1 yolunu veya tam /responses URL'sini kabul eder.",
       "proxyUrl": "Proxy URL",
       "prefix": "Önek",
       "priority": "Öncelik",
