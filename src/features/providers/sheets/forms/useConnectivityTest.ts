@@ -9,9 +9,11 @@ import {
   buildInteractionsProbePayload,
   INTERACTIONS_API_REVISION,
   buildOpenAIChatCompletionsEndpoint,
+  buildOpenAIChatResponsesEndpoint,
 } from '@/components/providers/utils';
 import { buildHeaderObject, hasHeader } from '@/utils/headers';
 import { getErrorMessage } from '@/utils/helpers';
+import { isNamedOpenAIBrand, type NamedOpenAIBrand } from '../../descriptors';
 import type { ApiKeyEntryInput, ModelEntryInput, ProviderBrand } from '../../types';
 import { resolveProbeTransport } from './probeTransport';
 import { guardConfigConnection } from '@/services/api/configValue';
@@ -66,6 +68,29 @@ const resolveModelConfig = (model: string, models: ModelEntryInput[]) => {
     models.find((entry) => normalize(entry.name) === normalized) ??
     models.find((entry) => normalize(entry.alias ?? '') === normalized)
   );
+};
+
+export const buildOpenAIConnectivityProbePayload = (
+  brand: NamedOpenAIBrand,
+  model: string,
+  models: ModelEntryInput[]
+) => {
+  if (brand === 'openaiChatResponses') {
+    return {
+      model,
+      input: 'Hi',
+      stream: false,
+      max_output_tokens: 5,
+    };
+  }
+  return {
+    model,
+    messages: [{ role: 'user', content: 'Hi' }],
+    stream: false,
+    ...(resolveModelConfig(model, models)?.useMaxCompletionTokens === true
+      ? { max_completion_tokens: 5 }
+      : { max_tokens: 5 }),
+  };
 };
 
 const resolveBearerToken = (headers: Record<string, string>): string => {
@@ -228,7 +253,7 @@ export function useConnectivityTest(
 
   const runOpenAIKey = useCallback(
     async (idx: number): Promise<boolean> => {
-      if (brand !== 'openaiCompatibility') return false;
+      if (!isNamedOpenAIBrand(brand)) return false;
 
       const trimmedBase = baseUrl.trim();
       if (!trimmedBase) {
@@ -238,7 +263,10 @@ export function useConnectivityTest(
         });
         return false;
       }
-      const endpoint = buildOpenAIChatCompletionsEndpoint(trimmedBase);
+      const endpoint =
+        brand === 'openaiChatResponses'
+          ? buildOpenAIChatResponsesEndpoint(trimmedBase)
+          : buildOpenAIChatCompletionsEndpoint(trimmedBase);
       if (!endpoint) {
         updateOpenaiStatus(idx, {
           state: 'error',
@@ -288,14 +316,7 @@ export function useConnectivityTest(
             method: 'POST',
             url: endpoint,
             header: headerObj,
-            data: JSON.stringify({
-              model,
-              messages: [{ role: 'user', content: 'Hi' }],
-              stream: false,
-              ...(resolveModelConfig(model, models)?.useMaxCompletionTokens === true
-                ? { max_completion_tokens: 5 }
-                : { max_tokens: 5 }),
-            }),
+            data: JSON.stringify(buildOpenAIConnectivityProbePayload(brand, model, models)),
           },
           entry?.savedProxyUrl
         );
@@ -328,7 +349,7 @@ export function useConnectivityTest(
   );
 
   const runOpenAIAllKeys = useCallback(async (): Promise<void> => {
-    if (brand !== 'openaiCompatibility') return;
+    if (!isNamedOpenAIBrand(brand)) return;
     const entries = apiKeyEntries ?? [];
     if (!entries.length) return;
     await Promise.all(entries.map((_, idx) => runOpenAIKey(idx)));

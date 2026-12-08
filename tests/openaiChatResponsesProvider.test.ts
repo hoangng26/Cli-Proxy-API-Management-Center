@@ -1,10 +1,44 @@
-import { afterEach, describe, expect, test } from 'bun:test';
+import { afterEach, describe, expect, spyOn, test } from 'bun:test';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { createInstance } from 'i18next';
+import { I18nextProvider } from 'react-i18next';
+import { readFileSync } from 'node:fs';
+import en from '@/i18n/locales/en.json';
 import { apiClient } from '@/services/api/client';
+import { apiCallApi, type ApiCallRequest } from '@/services/api/apiCall';
 import { providersApi } from '@/services/api/providers';
 import { normalizeConfigResponse } from '@/services/api/transformers';
 import { useConfigStore } from '@/stores/useConfigStore';
 import { configApi } from '@/services/api/config';
+import { buildOpenAIChatResponsesEndpoint } from '@/components/providers/utils';
+import { openaiChatResponsesToResource } from '@/features/providers/adapters';
+import { PROVIDER_LOGOS } from '@/features/providers/brandLogos';
+import {
+  getProviderBehaviorCapabilities,
+  getProviderModelCapabilities,
+  PROVIDER_BRAND_ORDER,
+  PROVIDER_DESCRIPTORS,
+} from '@/features/providers/descriptors';
+import { buildOpenAIConfig, buildProviderGroups } from '@/features/providers/useProviderWorkbench';
+import { ProviderPicker } from '@/features/providers/components/ProviderPicker';
+import { ResourceCard } from '@/features/providers/components/ResourceCard';
+import { ResourceDetailView } from '@/features/providers/sheets/ResourceDetailView';
+import { BaseProviderForm } from '@/features/providers/sheets/forms/BaseProviderForm';
+import {
+  MODEL_DISCOVERY_BRANDS,
+  useModelDiscovery,
+} from '@/features/providers/sheets/forms/useModelDiscovery';
+import {
+  buildOpenAIConnectivityProbePayload,
+  useConnectivityTest,
+  type ConnectivityErrorMessages,
+} from '@/features/providers/sheets/forms/useConnectivityTest';
+import { getProviderKeyCounts } from '@/features/dashboard/hooks/useDashboardOverview';
+import { providerLabel } from '@/features/dashboard/utils';
+import { MemberCard } from '@/features/routing/components/MemberCard';
 import type { OpenAIChatResponsesProviderConfig } from '@/types';
+import type { RoutingMember } from '@/types/routing';
 import { mockConditionalProviderWrites } from './helpers/conditionalProviderWrites';
 
 mockConditionalProviderWrites();
@@ -12,13 +46,26 @@ mockConditionalProviderWrites();
 const originalGet = apiClient.get;
 const originalPut = apiClient.put;
 const originalGetConfig = configApi.getConfig;
+let requestSpy: ReturnType<typeof spyOn<typeof apiCallApi, 'request'>> | undefined;
 
 afterEach(() => {
   apiClient.get = originalGet;
   apiClient.put = originalPut;
   configApi.getConfig = originalGetConfig;
+  requestSpy?.mockRestore();
+  requestSpy = undefined;
   useConfigStore.getState().clearCache();
 });
+
+function captureHook<T>(hook: () => T): T {
+  let result: T;
+  function Harness() {
+    result = hook();
+    return null;
+  }
+  renderToStaticMarkup(createElement(Harness));
+  return result!;
+}
 
 function backend(groups: Record<string, unknown>[] = []) {
   let state = structuredClone(groups);
@@ -489,5 +536,372 @@ describe('openai-chat-responses v8 normalization, store, and CRUD', () => {
       })
     ).rejects.toThrow();
     expect(b.writes).toEqual([]);
+  });
+});
+
+describe('openaiChatResponses workbench, adapters, discovery, connectivity, dashboard, routing & locales', () => {
+  test('openaiChatResponsesToResource maps resource fields, selector, counts, and websockets flag', () => {
+    const config: OpenAIChatResponsesProviderConfig = {
+      name: 'resp-gw',
+      baseUrl: 'https://api.openai.com/v1',
+      prefix: 'r',
+      priority: 8,
+      websockets: true,
+      models: [{ name: 'gpt-5' }, { name: 'gpt-5-mini' }],
+      headers: { 'X-Org': 'acme' },
+      apiKeyEntries: [{ apiKey: 'sk-resp-alpha' }, { apiKey: 'sk-resp-beta' }],
+      sourceIndex: 3,
+    };
+
+    const resource = openaiChatResponsesToResource(config, 0);
+    expect(resource.brand).toBe('openaiChatResponses');
+    expect(resource.originalIndex).toBe(3);
+    expect(resource.name).toBe('resp-gw');
+    expect(resource.modelCount).toBe(2);
+    expect(resource.apiKeyEntryCount).toBe(2);
+    expect(resource.flags.websockets).toBe(true);
+    expect(resource.selector).toEqual({
+      brand: 'openaiChatResponses',
+      name: 'resp-gw',
+      index: 3,
+    });
+
+    const groups = buildProviderGroups(
+      normalizeConfigResponse({
+        'api-keys': {
+          'openai-chat-responses': [
+            {
+              name: 'resp-gw',
+              'base-url': 'https://api.openai.com/v1',
+              websockets: true,
+              keys: [{ 'api-key': 'sk-resp-alpha' }],
+            },
+          ],
+        },
+      })
+    );
+    expect(groups.find((g) => g.id === 'openaiChatResponses')?.resources).toHaveLength(1);
+  });
+
+  test('descriptors, capabilities, brand order, and logos register openaiChatResponses', () => {
+    const descriptor = PROVIDER_DESCRIPTORS.openaiChatResponses;
+    expect(descriptor).toMatchObject({
+      id: 'openaiChatResponses',
+      supportsName: true,
+      supportsBaseUrl: true,
+      baseUrlRequired: true,
+      supportsApiKeyEntries: true,
+      supportsTestModel: true,
+      supportsWebsockets: true,
+    });
+    expect(getProviderBehaviorCapabilities('openaiChatResponses').supportPromptCacheKey).toBe(true);
+    expect(getProviderModelCapabilities('openaiChatResponses').modalities).toBe(true);
+    expect(PROVIDER_BRAND_ORDER).toContain('openaiChatResponses');
+    expect(PROVIDER_LOGOS.openaiChatResponses.src).toBeTruthy();
+    expect(PROVIDER_LOGOS.openaiChatResponses.darkSrc).toBeTruthy();
+  });
+
+  test('buildOpenAIChatResponsesEndpoint resolves root, /v1, /custom/v1/, /v1/responses, and /responses', () => {
+    expect(buildOpenAIChatResponsesEndpoint('')).toBe('');
+    expect(buildOpenAIChatResponsesEndpoint('https://api.openai.com')).toBe(
+      'https://api.openai.com/v1/responses'
+    );
+    expect(buildOpenAIChatResponsesEndpoint('https://api.openai.com/v1')).toBe(
+      'https://api.openai.com/v1/responses'
+    );
+    expect(buildOpenAIChatResponsesEndpoint('https://gw.test/custom/v1/')).toBe(
+      'https://gw.test/custom/v1/responses'
+    );
+    expect(buildOpenAIChatResponsesEndpoint('https://api.openai.com/v1/responses')).toBe(
+      'https://api.openai.com/v1/responses'
+    );
+    expect(buildOpenAIChatResponsesEndpoint('https://gw.test/custom/responses')).toBe(
+      'https://gw.test/custom/responses'
+    );
+  });
+
+  test('MODEL_DISCOVERY_BRANDS includes openaiChatResponses and uses /v1/models + unauthenticated fallback', async () => {
+    expect(MODEL_DISCOVERY_BRANDS).toContain('openaiChatResponses');
+
+    const requests: ApiCallRequest[] = [];
+    requestSpy = spyOn(apiCallApi, 'request').mockImplementation(async (request) => {
+      requests.push(request);
+      if (requests.length === 1) {
+        return { statusCode: 401, header: {}, bodyText: 'unauthorized', body: null };
+      }
+      return {
+        statusCode: 200,
+        header: {},
+        bodyText: '',
+        body: { data: [{ id: 'gpt-5' }] },
+      };
+    });
+
+    const hook = captureHook(() =>
+      useModelDiscovery({
+        brand: 'openaiChatResponses',
+        baseUrl: 'https://api.openai.com',
+        formHeaders: [{ key: 'X-Test', value: '1' }],
+        apiKeyEntries: [{ apiKey: 'sk-resp', proxyUrl: ' direct ' }],
+      })
+    );
+    await hook.fetch();
+
+    expect(requests).toHaveLength(2);
+    expect(requests[0].url).toBe('https://api.openai.com/v1/models');
+    expect(requests[0].header?.Authorization).toBe('Bearer sk-resp');
+    expect(requests[0].proxy_url).toBe('direct');
+    expect(requests[1].url).toBe('https://api.openai.com/v1/models');
+    expect(requests[1].header).toBeUndefined();
+    expect(requests[1].authIndex).toBeUndefined();
+    expect(requests[1].proxy_url).toBe('direct');
+
+    requests.length = 0;
+    const hookWithV1 = captureHook(() =>
+      useModelDiscovery({
+        brand: 'openaiChatResponses',
+        baseUrl: 'https://gw.test/custom/v1',
+        formHeaders: [],
+        apiKeyEntries: [{ apiKey: 'sk-resp', proxyUrl: '' }],
+      })
+    );
+    await hookWithV1.fetch();
+    expect(requests[0].url).toBe('https://gw.test/custom/v1/models');
+  });
+
+  test('connectivity probe helper and hook send Responses API payload for openaiChatResponses', async () => {
+    expect(buildOpenAIConnectivityProbePayload('openaiChatResponses', 'gpt-5', [])).toEqual({
+      model: 'gpt-5',
+      input: 'Hi',
+      stream: false,
+      max_output_tokens: 5,
+    });
+    expect(
+      buildOpenAIConnectivityProbePayload('openaiCompatibility', 'gpt-4o', [
+        { name: 'gpt-4o', useMaxCompletionTokens: true },
+      ])
+    ).toEqual({
+      model: 'gpt-4o',
+      messages: [{ role: 'user', content: 'Hi' }],
+      stream: false,
+      max_completion_tokens: 5,
+    });
+
+    const messages: ConnectivityErrorMessages = {
+      baseUrlRequired: 'base required',
+      endpointInvalid: 'invalid endpoint',
+      apiKeyRequired: 'key required',
+      modelRequired: 'model required',
+      timeout: () => 'timeout',
+      requestFailed: 'failed',
+    };
+    requestSpy = spyOn(apiCallApi, 'request').mockResolvedValue({
+      statusCode: 200,
+      header: {},
+      bodyText: '',
+      body: { id: 'resp_1' },
+    });
+
+    const hook = captureHook(() =>
+      useConnectivityTest(
+        {
+          brand: 'openaiChatResponses',
+          baseUrl: 'https://api.openai.com/v1',
+          models: [{ name: 'gpt-5', alias: '' }],
+          formHeaders: [{ key: 'X-Probe', value: 'yes' }],
+          apiKeyEntries: [
+            { apiKey: 'sk-first', proxyUrl: 'direct' },
+            { apiKey: 'sk-second', proxyUrl: 'http://proxy.invalid:8080' },
+          ],
+        },
+        messages
+      )
+    );
+
+    expect(await hook.runOpenAIKey(0)).toBe(true);
+    await hook.runOpenAIAllKeys();
+
+    expect(requestSpy.mock.calls).toHaveLength(3);
+    for (const [req] of requestSpy.mock.calls) {
+      expect(req.method).toBe('POST');
+      expect(req.url).toBe('https://api.openai.com/v1/responses');
+      expect(JSON.parse(req.data!)).toEqual({
+        model: 'gpt-5',
+        input: 'Hi',
+        stream: false,
+        max_output_tokens: 5,
+      });
+    }
+    expect(requestSpy.mock.calls[0][0].header?.Authorization).toBe('Bearer sk-first');
+    expect(requestSpy.mock.calls[2][0].header?.Authorization).toBe('Bearer sk-second');
+    expect(requestSpy.mock.calls[2][0].proxy_url).toBe('http://proxy.invalid:8080');
+  });
+
+  test('form, picker, card, detail view, dashboard, routing, and buildOpenAIConfig support openaiChatResponses', async () => {
+    const i18n = createInstance();
+    await i18n.init({ lng: 'en', resources: { en: { translation: en } } });
+    const render = (element: ReturnType<typeof createElement>) =>
+      renderToStaticMarkup(createElement(I18nextProvider, { i18n }, element));
+
+    const config: OpenAIChatResponsesProviderConfig = {
+      name: 'resp-main',
+      baseUrl: 'https://api.openai.com',
+      websockets: true,
+      connectionPool: { enabled: true },
+      supportPromptCacheKey: true,
+      models: [{ name: 'gpt-5', image: true }],
+      apiKeyEntries: [
+        {
+          apiKey: 'sk-resp-key-1',
+          proxyUrl: 'http://proxy.invalid:8080',
+          websockets: false,
+          connectionPool: { enabled: false },
+        },
+      ],
+    };
+    const resource = openaiChatResponsesToResource(config, 0);
+
+    const pickerHtml = render(
+      createElement(ProviderPicker, {
+        groups: [{ id: 'openaiChatResponses', resources: [resource] }],
+        onPick: () => {},
+      })
+    );
+    expect(pickerHtml).toContain(en.providersPage.picker.custom);
+    expect(pickerHtml).toContain(en.providersPage.providerNames.openaiChatResponses);
+
+    const cardHtml = render(
+      createElement(ResourceCard, {
+        resource,
+        selected: false,
+        disableMutations: false,
+        usage: null,
+        onView: () => {},
+        onEdit: () => {},
+        onDelete: () => {},
+        onToggleDisabled: () => {},
+      })
+    );
+    expect(cardHtml).toContain(en.providersPage.table.metrics.keys);
+    expect(cardHtml).toContain(en.providersPage.table.websocketsTag);
+
+    const detailHtml = render(createElement(ResourceDetailView, { resource }));
+    expect(detailHtml).toContain(en.providersPage.form.apiKeyEntriesSection);
+
+    const formHtml = render(
+      createElement(BaseProviderForm, {
+        brand: 'openaiChatResponses',
+        resource,
+        mode: 'edit',
+        mutating: false,
+        formId: 'ocr-form',
+        onSubmit: async () => {},
+      })
+    );
+    expect(formHtml).toContain(en.providersPage.form.websockets);
+    expect(formHtml).toContain(en.providersPage.nativeKey.pool);
+    expect(formHtml).toContain(en.providersPage.behavior.supportPromptCacheKey);
+    expect(formHtml).toContain(en.providersPage.form.openaiChatResponsesBaseUrlHint);
+
+    const built = buildOpenAIConfig(
+      {
+        apiKey: '',
+        name: 'resp-main',
+        baseUrl: 'https://api.openai.com',
+        proxyUrl: '',
+        prefix: '',
+        disabled: false,
+        websockets: true,
+        connectionPool: { enabled: true },
+        supportPromptCacheKey: true,
+        models: [{ name: 'gpt-5', image: true }],
+        headers: [],
+        excludedModelsText: '',
+        apiKeyEntries: [
+          {
+            apiKey: '',
+            existingApiKey: 'sk-resp-key-1',
+            proxyUrl: '',
+            websockets: false,
+            connectionPool: { enabled: false },
+          },
+        ],
+      },
+      config,
+      'openaiChatResponses'
+    ) as OpenAIChatResponsesProviderConfig;
+    expect(built.websockets).toBe(true);
+    expect(built.connectionPool).toEqual({ enabled: true });
+    expect(built.supportPromptCacheKey).toBe(true);
+    expect(built.apiKeyEntries[0].websockets).toBe(false);
+    expect(built.apiKeyEntries[0].connectionPool).toEqual({ enabled: false });
+
+    expect(
+      getProviderKeyCounts({
+        openaiChatResponses: [config],
+      }).openaiChatResponses
+    ).toBe(1);
+    expect(providerLabel('openai-chat-responses', 'Unknown')).toBe('OpenAI Chat Responses');
+
+    const routingMember: RoutingMember = {
+      key: 'compat:openai-chat-responses:0',
+      kind: 'compat',
+      family: 'openai-chat-responses',
+      name: 'resp-main',
+      detail: 'https://api.openai.com',
+      priority: 0,
+      weights: [{ index: 0, weight: null, label: 'sk-r...y-1' }],
+      keyCount: 1,
+      disabled: false,
+      locked: false,
+      prefix: '',
+      excludedModels: [],
+      modelSource: { type: 'list', models: ['gpt-5'] },
+      unavailable: false,
+      cooldowns: null,
+      location: {
+        kind: 'compat',
+        groupIndex: 0,
+        name: 'resp-main',
+        keys: [{ apiKey: 'sk-resp-key-1', proxyUrl: '' }],
+      },
+    };
+    const memberHtml = render(
+      createElement(MemberCard, {
+        member: routingMember,
+        route: undefined,
+        strategy: 'round-robin',
+        weights: [null],
+        cooldownSeconds: 0,
+        theme: 'light',
+        canMoveUp: false,
+        canMoveDown: false,
+        dragging: false,
+        onDragStart: () => {},
+        onDragEnd: () => {},
+        onStep: () => {},
+        onEditWeights: () => {},
+      })
+    );
+    expect(memberHtml).toContain('<img');
+  });
+
+  test('all 7 locale JSON files contain openaiChatResponses title, description, and base-URL hint keys', () => {
+    for (const locale of ['en', 'ko', 'ru', 'tr', 'vi', 'zh-CN', 'zh-TW'] as const) {
+      const messages = JSON.parse(
+        readFileSync(`src/i18n/locales/${locale}.json`, 'utf8')
+      ) as {
+        providersPage: {
+          providerNames: Record<string, string>;
+          providerDescriptions: Record<string, string>;
+          form: Record<string, unknown>;
+        };
+      };
+      expect(messages.providersPage.providerNames.openaiChatResponses?.trim()).toBeTruthy();
+      expect(messages.providersPage.providerDescriptions.openaiChatResponses?.trim()).toBeTruthy();
+      expect(
+        String(messages.providersPage.form.openaiChatResponsesBaseUrlHint ?? '').trim()
+      ).toBeTruthy();
+    }
   });
 });

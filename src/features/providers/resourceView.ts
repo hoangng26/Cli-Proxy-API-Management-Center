@@ -16,6 +16,7 @@ import {
 import type { OpenAIProviderConfig } from '@/types';
 import type { StatusBarData } from '@/utils/recentRequests';
 import { getSponsorProviderDefinition, isMultiProtocolSponsorBrand } from './sponsorDefinitions';
+import { isNamedOpenAIBrand } from './descriptors';
 import type {
   ProviderGroup,
   ProviderResource,
@@ -95,7 +96,7 @@ export const getResourceRecentSuccess = (
   usage: ProviderRecentUsageMap
 ): number => {
   if (isSponsorResource(resource)) return 0;
-  if (resource.brand === 'openaiCompatibility') {
+  if (isNamedOpenAIBrand(resource.brand)) {
     return getOpenAIProviderRecentWindowStats(resource.raw as OpenAIProviderConfig, usage).success;
   }
   return getProviderRecentWindowStats(
@@ -165,7 +166,7 @@ export const resolveResourceUsage = (
   usage: ProviderRecentUsageMap
 ): ResourceUsage | null => {
   if (isSponsorResource(resource)) return null;
-  if (resource.brand === 'openaiCompatibility') {
+  if (isNamedOpenAIBrand(resource.brand)) {
     const config = resource.raw as OpenAIProviderConfig;
     return {
       ...getOpenAIProviderTotalStats(config, usage),

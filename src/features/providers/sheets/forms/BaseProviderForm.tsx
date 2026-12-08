@@ -32,9 +32,14 @@ import {
   LiteralReplacementEditor,
   PatternReplacementEditor,
 } from '@/components/providers/SensitiveReplacementEditor';
-import type { GeminiKeyConfig, OpenAIProviderConfig, ProviderKeyConfig } from '@/types';
+import type {
+  GeminiKeyConfig,
+  OpenAIChatResponsesProviderConfig,
+  OpenAIProviderConfig,
+  ProviderKeyConfig,
+} from '@/types';
 import type { ModelInfo } from '@/utils/models';
-import { PROVIDER_DESCRIPTORS } from '../../descriptors';
+import { isNamedOpenAIBrand, PROVIDER_DESCRIPTORS } from '../../descriptors';
 import { removeModelAt } from '../../modelEntries';
 import { syncDiscoveredModels } from '../../discoverySelection';
 import type {
@@ -144,7 +149,10 @@ function buildInitialForm(
       models: [emptyModel()],
       headers: [emptyHeader()],
       excludedModelsText: '',
-      websockets: brand === 'codex' || brand === 'xai' ? false : undefined,
+      websockets:
+        brand === 'codex' || brand === 'xai' || brand === 'openaiChatResponses'
+          ? false
+          : undefined,
       cloak: isClaudeLikeBrand(brand)
         ? {
             mode: '',
@@ -157,7 +165,7 @@ function buildInitialForm(
         : undefined,
       fingerprintProfile: isClaudeLikeBrand(brand) ? '' : undefined,
       testModel:
-        brand === 'openaiCompatibility' ||
+        isNamedOpenAIBrand(brand) ||
         brand === 'codex' ||
         brand === 'meta' ||
         brand === 'xai' ||
@@ -166,13 +174,13 @@ function buildInitialForm(
         brand === 'interactions'
           ? ''
           : undefined,
-      apiKeyEntries: brand === 'openaiCompatibility' ? [emptyApiKeyEntry()] : undefined,
+      apiKeyEntries: isNamedOpenAIBrand(brand) ? [emptyApiKeyEntry()] : undefined,
     };
   }
 
   const raw = resource.raw;
-  if (brand === 'openaiCompatibility') {
-    const cfg = raw as OpenAIProviderConfig;
+  if (isNamedOpenAIBrand(brand)) {
+    const cfg = raw as OpenAIProviderConfig | OpenAIChatResponsesProviderConfig;
     return {
       apiKey: '',
       name: cfg.name ?? '',
@@ -184,6 +192,11 @@ function buildInitialForm(
       runtimePolicy: readRuntimePolicy(cfg),
       ...pickProviderBehavior(cfg, brand),
       priority: cfg.priority,
+      connectionPool: brand === 'openaiChatResponses' ? cfg.connectionPool : undefined,
+      websockets:
+        brand === 'openaiChatResponses'
+          ? (cfg as OpenAIChatResponsesProviderConfig).websockets === true
+          : undefined,
       models: cfg.models?.length
         ? cfg.models.map((m) => ({
             sourceIndex: m.sourceIndex,
@@ -208,6 +221,8 @@ function buildInitialForm(
             sourceIndex: entry.sourceIndex,
             proxyUrl: entry.proxyUrl ?? '',
             weight: entry.weight,
+            websockets: entry.websockets,
+            connectionPool: entry.connectionPool,
             authIndex: entry.authIndex,
           }))
         : [emptyApiKeyEntry()],
@@ -327,12 +342,9 @@ function validate(
   if (scope !== 'member' && descriptor.baseUrlRequired && !form.baseUrl.trim()) {
     return t('providersPage.form.validation.baseUrlRequired');
   }
-  const weights = [
-    ...(brand === 'openaiCompatibility'
-      ? (form.apiKeyEntries ?? []).map((entry) => entry.weight)
-      : []),
-    ...(brand !== 'openaiCompatibility' ? [form.weight] : []),
-  ];
+  const weights = isNamedOpenAIBrand(brand)
+    ? (form.apiKeyEntries ?? []).map((entry) => entry.weight)
+    : [form.weight];
   if (weights.some((weight) => weight !== undefined && !Number.isSafeInteger(weight))) {
     return t('providersPage.form.validation.weightInteger');
   }
@@ -361,7 +373,7 @@ function ProviderFields({
   const fid = useId();
   const fallbackApiKey = useMemo(() => {
     if (mode !== 'edit' || !resource) return '';
-    if (brand === 'openaiCompatibility') return '';
+    if (isNamedOpenAIBrand(brand)) return '';
     return (resource.raw as { apiKey?: string } | undefined)?.apiKey ?? '';
   }, [brand, mode, resource]);
 
@@ -537,7 +549,7 @@ function ProviderFields({
         ? 'unavailable'
         : 'ready';
   const actualApiKeyEntries = form.apiKeyEntries ?? [];
-  const supportsModelImage = brand === 'openaiCompatibility';
+  const supportsModelImage = isNamedOpenAIBrand(brand);
   const singleConnectivity =
     brand === 'codex' || brand === 'meta' || brand === 'xai'
       ? { status: connectivity.codexStatus, run: connectivity.runCodex }
@@ -608,16 +620,34 @@ function ProviderFields({
 
         {scope !== 'member' && descriptor.supportsBaseUrl ? (
           <div className={styles.field}>
-            <label className={styles.label} htmlFor={`${fid}-baseUrl`}>
-              {t('providersPage.form.baseUrl')}
-            </label>
+            {brand === 'openaiChatResponses' ? (
+              <FieldLabel
+                className={styles.labelLine}
+                labelClassName={styles.label}
+                htmlFor={`${fid}-baseUrl`}
+                label={t('providersPage.form.baseUrl')}
+                hint={t('providersPage.form.openaiChatResponsesBaseUrlHint')}
+                hintId={`${fid}-baseUrl-hint`}
+              />
+            ) : (
+              <label className={styles.label} htmlFor={`${fid}-baseUrl`}>
+                {t('providersPage.form.baseUrl')}
+              </label>
+            )}
             <input
               id={`${fid}-baseUrl`}
               className={styles.input}
               value={form.baseUrl}
               onChange={(e) => updateField('baseUrl', e.target.value)}
-              placeholder="https://api.example.com"
+              placeholder={
+                brand === 'openaiChatResponses'
+                  ? 'https://api.openai.com/v1'
+                  : 'https://api.example.com'
+              }
               aria-required={descriptor.baseUrlRequired || undefined}
+              aria-describedby={
+                brand === 'openaiChatResponses' ? `${fid}-baseUrl-hint` : undefined
+              }
               disabled={mutating}
             />
           </div>
@@ -781,7 +811,7 @@ function ProviderFields({
           </div>
         ) : null}
 
-        {scope !== 'shared' && brand !== 'openaiCompatibility' ? (
+        {scope !== 'shared' && !isNamedOpenAIBrand(brand) ? (
           <div className={styles.field}>
             <FieldLabel
               className={styles.labelLine}

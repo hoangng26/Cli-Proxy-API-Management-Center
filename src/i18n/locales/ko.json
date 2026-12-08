@@ -2242,10 +2242,14 @@
       "vertex": "Vertex",
       "commandcode": "CommandCode",
       "openaiCompatibility": "OpenAI 호환",
+      "openaiChatResponses": "OpenAI Chat Responses",
       "apikeyFun": "APIKEY.FUN",
       "fennoAI": "FennoAI",
       "qiniuCloud": "Qiniu Cloud",
       "kimi": "Kimi"
+    },
+    "providerDescriptions": {
+      "openaiChatResponses": "Chat Completions 및 다중 프로토콜 클라이언트를 위한 OpenAI Responses API (/v1/responses) 업스트림"
     },
     "table": {
       "metrics": {
@@ -2360,6 +2364,7 @@
       "apiKeyCreatePlaceholder": "API 키를 입력하세요",
       "apiKeyEditPlaceholder": "변경하지 않으려면 비워 두세요",
       "baseUrl": "기본 URL",
+      "openaiChatResponsesBaseUrlHint": "호스트 루트(예: https://api.openai.com), /v1 또는 전체 /responses URL을 지원합니다.",
       "proxyUrl": "프록시 URL",
       "prefix": "접두사",
       "priority": "우선순위",

@@ -1,4 +1,9 @@
-import type { GeminiKeyConfig, OpenAIProviderConfig, ProviderKeyConfig } from '@/types';
+import type {
+  GeminiKeyConfig,
+  OpenAIChatResponsesProviderConfig,
+  OpenAIProviderConfig,
+  ProviderKeyConfig,
+} from '@/types';
 import { hasDisableAllModelsRule, stripDisableAllModelsRule } from '@/components/providers/utils';
 import { maskApiKey } from '@/utils/format';
 import {
@@ -145,14 +150,22 @@ export function commandcodeToResource(config: ProviderKeyConfig, index: number):
   return providerKeyToResource('commandcode', config, index);
 }
 
-export function openaiToResource(config: OpenAIProviderConfig, index: number): ProviderResource {
+function namedOpenAIToResource(
+  brand: 'openaiCompatibility' | 'openaiChatResponses',
+  config: OpenAIProviderConfig | OpenAIChatResponsesProviderConfig,
+  index: number
+): ProviderResource {
   const sourceIndex = config.sourceIndex ?? index;
   const name = (config.name ?? '').trim();
   const firstEntry = config.apiKeyEntries?.[0];
   const previewApiKey = firstEntry?.apiKey ? maskApiKey(firstEntry.apiKey) : null;
+  const flags: ProviderResource['flags'] = {};
+  if (brand === 'openaiChatResponses') {
+    flags.websockets = (config as OpenAIChatResponsesProviderConfig).websockets === true;
+  }
   return {
-    id: buildId('openaiCompatibility', sourceIndex, truncateForId(name) || `#${sourceIndex}`),
-    brand: 'openaiCompatibility',
+    id: buildId(brand, sourceIndex, truncateForId(name) || `#${sourceIndex}`),
+    brand,
     originalIndex: sourceIndex,
     name: name || null,
     identifier: name || `#${sourceIndex + 1}`,
@@ -169,10 +182,21 @@ export function openaiToResource(config: OpenAIProviderConfig, index: number): P
     excludedModelCount: 0,
     apiKeyEntryCount: config.apiKeyEntries?.length ?? 0,
     disabled: config.disabled === true,
-    flags: {},
-    selector: { brand: 'openaiCompatibility', name, index: sourceIndex },
+    flags,
+    selector: { brand, name, index: sourceIndex },
     raw: config,
   };
+}
+
+export function openaiToResource(config: OpenAIProviderConfig, index: number): ProviderResource {
+  return namedOpenAIToResource('openaiCompatibility', config, index);
+}
+
+export function openaiChatResponsesToResource(
+  config: OpenAIChatResponsesProviderConfig,
+  index: number
+): ProviderResource {
+  return namedOpenAIToResource('openaiChatResponses', config, index);
 }
 
 interface SponsorResourceOptions {

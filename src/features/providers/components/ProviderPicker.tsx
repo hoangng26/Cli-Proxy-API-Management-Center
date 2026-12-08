@@ -9,6 +9,7 @@ import {
   QUICK_FILL_BRAND_ORDER,
 } from '../resourceView';
 import { getSponsorProviderDefinition } from '../sponsorDefinitions';
+import { isNamedOpenAIBrand } from '../descriptors';
 import type { ProviderBrand, ProviderGroup } from '../types';
 import { BrandLogo } from './BrandLogo';
 import styles from './ProviderPicker.module.scss';
@@ -20,7 +21,7 @@ interface ProviderPickerProps {
   onPick: (brand: ProviderBrand) => void;
 }
 
-const CUSTOM_BRANDS: ReadonlySet<ProviderBrand> = new Set(['openaiCompatibility']);
+const isCustomBrand = (brand: ProviderBrand): boolean => isNamedOpenAIBrand(brand);
 
 /**
  * "Add provider" catalogue. Quick-connect partners lead as featured cards — every new
@@ -37,8 +38,8 @@ export function ProviderPicker({ groups, variant = 'sheet', onPick }: ProviderPi
   const featured = QUICK_FILL_BRAND_ORDER.filter((brand) => available.has(brand));
   const official = groups
     .map((group) => group.id)
-    .filter((brand) => !isQuickFillBrand(brand) && !CUSTOM_BRANDS.has(brand) && brand !== 'kimi');
-  const custom = groups.map((group) => group.id).filter((brand) => CUSTOM_BRANDS.has(brand));
+    .filter((brand) => !isQuickFillBrand(brand) && !isCustomBrand(brand) && brand !== 'kimi');
+  const custom = groups.map((group) => group.id).filter(isCustomBrand);
   const name = (brand: ProviderBrand) => t(`providersPage.providerNames.${brand}`);
   const connected = (brand: ProviderBrand) => {
     const count = countOf(brand);
@@ -88,7 +89,16 @@ export function ProviderPicker({ groups, variant = 'sheet', onPick }: ProviderPi
 
   const tile = (brand: ProviderBrand) => (
     <li key={brand}>
-      <button type="button" className={styles.tile} onClick={() => onPick(brand)}>
+      <button
+        type="button"
+        className={styles.tile}
+        onClick={() => onPick(brand)}
+        title={
+          brand === 'openaiChatResponses'
+            ? t('providersPage.providerDescriptions.openaiChatResponses')
+            : undefined
+        }
+      >
         <BrandLogo brand={brand} size={28} />
         <span className={styles.tileName}>{name(brand)}</span>
         {connected(brand)}

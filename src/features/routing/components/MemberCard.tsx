@@ -20,6 +20,7 @@ const FAMILY_BRANDS: Record<string, ProviderBrand> = {
   vertex: 'vertex',
   commandcode: 'commandcode',
   'openai-compatibility': 'openaiCompatibility',
+  'openai-chat-responses': 'openaiChatResponses',
 };
 
 function memberIcon(member: RoutingMember, theme: ResolvedTheme): string | null {

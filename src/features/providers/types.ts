@@ -12,7 +12,7 @@ import type { MemberModes } from '@/services/api/nativeProviderGroups';
 import type { ThinkingLevel } from './thinkingLevels';
 import type { RuntimePolicyDraft } from './runtimePolicy';
 import type { ModelOptionsInput } from './modelOptions';
-import type { NativeKeyOptions, ProviderBehaviorOptions } from '@/types/provider';
+import type { ConnectionPool, NativeKeyOptions, ProviderBehaviorOptions } from '@/types/provider';
 
 export type ProviderBrand =
   | 'gemini'
@@ -24,6 +24,7 @@ export type ProviderBrand =
   | 'vertex'
   | 'commandcode'
   | 'openaiCompatibility'
+  | 'openaiChatResponses'
   | 'apikeyFun'
   | 'fennoAI'
   | 'qiniuCloud'
@@ -48,6 +49,7 @@ export type ProviderResourceSelector =
   | { brand: 'vertex'; apiKey: string; baseUrl?: string; index: number }
   | { brand: 'commandcode'; apiKey: string; baseUrl?: string; index: number }
   | { brand: 'openaiCompatibility'; name: string; index: number }
+  | { brand: 'openaiChatResponses'; name: string; index: number }
   | {
       brand: 'apikeyFun';
       openaiIndices: number[];
@@ -198,6 +200,8 @@ export interface ApiKeyEntryInput {
   savedProxyUrl?: string;
   proxyUrl: string;
   weight?: number;
+  websockets?: boolean | null;
+  connectionPool?: ConnectionPool;
   authIndex?: string;
 }
 

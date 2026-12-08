@@ -7,6 +7,7 @@ import { getProviderTotalStats, type ProviderRecentUsageMap } from '@/components
 import type { OpenAIProviderConfig } from '@/types';
 import { maskApiKey } from '@/utils/format';
 import { resolveResourceUsage } from '../resourceView';
+import { isNamedOpenAIBrand } from '../descriptors';
 import {
   getSponsorProviderDefinition,
   isMultiProtocolSponsorBrand,
@@ -134,8 +135,9 @@ export function ResourceDetailView({ resource, usageByProvider }: ResourceDetail
   }
 
   const usage = usageByProvider ? resolveResourceUsage(resource, usageByProvider) : null;
-  const openaiConfig =
-    resource.brand === 'openaiCompatibility' ? (resource.raw as OpenAIProviderConfig) : null;
+  const openaiConfig = isNamedOpenAIBrand(resource.brand)
+    ? (resource.raw as OpenAIProviderConfig)
+    : null;
   const apiKeyEntries = openaiConfig?.apiKeyEntries ?? [];
   const title = resource.name ?? resource.identifier;
   const hasTraffic = usage ? usage.success + usage.failure > 0 : false;
