@@ -4,6 +4,7 @@ import { buildHeaderObject } from '@/utils/headers';
 import { getErrorMessage } from '@/utils/helpers';
 import type { ModelInfo } from '@/utils/models';
 import type { ApiKeyEntryInput, ProviderBrand } from '../../types';
+import { isNamedOpenAIBrand } from '../../descriptors';
 import { resolveProbeTransport } from './probeTransport';
 import { guardConfigConnection } from '@/services/api/configValue';
 
@@ -16,6 +17,7 @@ export const MODEL_DISCOVERY_BRANDS: ReadonlyArray<ProviderBrand> = [
   'claude',
   'commandcode',
   'openaiCompatibility',
+  'openaiChatResponses',
 ];
 
 export const isModelDiscoveryBrand = (brand: ProviderBrand): boolean =>
@@ -90,7 +92,7 @@ export function useModelDiscovery(args: UseModelDiscoveryArgs): UseModelDiscover
     await settleModelDiscovery(
       async () => {
         const baseHeaders = buildHeaderObject(formHeaders);
-        const openai = brand === 'openaiCompatibility';
+        const openai = isNamedOpenAIBrand(brand);
         const firstEntry = openai
           ? (apiKeyEntries ?? []).find(
               (e) => e.apiKey?.trim() || e.existingApiKey?.trim() || e.authIndex?.trim()
@@ -143,9 +145,13 @@ export function useModelDiscovery(args: UseModelDiscoveryArgs): UseModelDiscover
             transport.authIndex,
             transport.proxyUrl
           );
-        } else if (brand === 'openaiCompatibility') {
+        } else if (isNamedOpenAIBrand(brand)) {
+          const fetchOpenAIModels =
+            brand === 'openaiChatResponses'
+              ? modelsApi.fetchV1ModelsViaApiCall
+              : modelsApi.fetchModelsViaApiCall;
           try {
-            next = await modelsApi.fetchModelsViaApiCall(
+            next = await fetchOpenAIModels(
               baseUrl,
               key,
               baseHeaders,
@@ -159,7 +165,7 @@ export function useModelDiscovery(args: UseModelDiscoveryArgs): UseModelDiscover
             // without any auth/headers before surfacing the original error.
             try {
               checkConnection();
-              next = await modelsApi.fetchModelsViaApiCall(
+              next = await fetchOpenAIModels(
                 baseUrl,
                 undefined,
                 undefined,
