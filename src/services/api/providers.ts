@@ -23,6 +23,7 @@ import { applyNativeDisabled } from './nativeDisabled';
 import type {
   GeminiKeyConfig,
   OpenAIChatResponsesProviderConfig,
+  LiteLLMProviderConfig,
   OpenAIProviderConfig,
   ProviderKeyConfig,
   ApiKeyEntry,
@@ -244,6 +245,12 @@ const serializeNamedGroup = (
   ) {
     payload.websockets = (provider as OpenAIChatResponsesProviderConfig).websockets;
   }
+  if (family === 'litellm') {
+    const excludedModels = (provider as LiteLLMProviderConfig).excludedModels;
+    if (excludedModels?.length) {
+      payload['excluded-models'] = excludedModels;
+    }
+  }
   if (provider.supportPromptCacheKey !== undefined)
     payload['support-prompt-cache-key'] = provider.supportPromptCacheKey;
   const headers = serializeHeaders(provider.headers);
@@ -257,7 +264,10 @@ const serializeNamedGroup = (
 
 export { normalizeNativeProviderGroup, type NativeProviderGroupConfig };
 
-export type NamedOpenAIProviderFamily = 'openai-compatibility' | 'openai-chat-responses';
+export type NamedOpenAIProviderFamily =
+  | 'openai-compatibility'
+  | 'openai-chat-responses'
+  | 'litellm';
 export type ProviderFamily =
   | 'gemini'
   | 'interactions'
@@ -271,9 +281,13 @@ export type ProviderFamily =
 export type NativeProviderFamily = Exclude<ProviderFamily, NamedOpenAIProviderFamily>;
 type NamedProviderConfig<F extends NamedOpenAIProviderFamily> = F extends 'openai-chat-responses'
   ? OpenAIChatResponsesProviderConfig
-  : OpenAIProviderConfig;
+  : F extends 'litellm'
+    ? LiteLLMProviderConfig
+    : OpenAIProviderConfig;
 const isNamedOpenAIFamily = (family: ProviderFamily): family is NamedOpenAIProviderFamily =>
-  family === 'openai-compatibility' || family === 'openai-chat-responses';
+  family === 'openai-compatibility' ||
+  family === 'openai-chat-responses' ||
+  family === 'litellm';
 type KeyConfig = ProviderKeyConfig | GeminiKeyConfig;
 const equal = (a: unknown, b: unknown): boolean => {
   if (a === b) return true;
@@ -1043,4 +1057,12 @@ export const providersApi = {
   ) => updateNamedProviderDisabled('openai-chat-responses', disabled, source),
   deleteOpenAIChatResponsesProvider: (_index: number, source?: ProviderSource) =>
     deleteNamedProvider('openai-chat-responses', source),
+  getLiteLLMProviders: () => getNamedProviders('litellm'),
+  createLiteLLMProvider: (config: LiteLLMProviderConfig) => createNamedProvider('litellm', config),
+  updateLiteLLMProvider: (_name: string, _index: number, config: LiteLLMProviderConfig) =>
+    updateNamedProvider('litellm', config),
+  updateLiteLLMProviderDisabled: (_index: number, disabled: boolean, source?: ProviderSource) =>
+    updateNamedProviderDisabled('litellm', disabled, source),
+  deleteLiteLLMProvider: (_index: number, source?: ProviderSource) =>
+    deleteNamedProvider('litellm', source),
 };

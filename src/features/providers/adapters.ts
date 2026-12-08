@@ -1,5 +1,6 @@
 import type {
   GeminiKeyConfig,
+  LiteLLMProviderConfig,
   OpenAIChatResponsesProviderConfig,
   OpenAIProviderConfig,
   ProviderKeyConfig,
@@ -152,8 +153,8 @@ export function commandcodeToResource(config: ProviderKeyConfig, index: number):
 }
 
 function namedOpenAIToResource(
-  brand: 'openaiCompatibility' | 'openaiChatResponses',
-  config: OpenAIProviderConfig | OpenAIChatResponsesProviderConfig,
+  brand: 'openaiCompatibility' | 'openaiChatResponses' | 'litellm',
+  config: OpenAIProviderConfig | OpenAIChatResponsesProviderConfig | LiteLLMProviderConfig,
   index: number
 ): ProviderResource {
   const sourceIndex = config.sourceIndex ?? index;
@@ -180,7 +181,8 @@ function namedOpenAIToResource(
     models: collectModelNames(config.models),
     priority: normalizePriority(config.priority),
     headerCount: countHeaders(config.headers),
-    excludedModelCount: 0,
+    excludedModelCount:
+      brand === 'litellm' ? ((config as LiteLLMProviderConfig).excludedModels?.length ?? 0) : 0,
     apiKeyEntryCount: config.apiKeyEntries?.length ?? 0,
     disabled: config.disabled === true,
     flags,
@@ -198,6 +200,10 @@ export function openaiChatResponsesToResource(
   index: number
 ): ProviderResource {
   return namedOpenAIToResource('openaiChatResponses', config, index);
+}
+
+export function litellmToResource(config: LiteLLMProviderConfig, index: number): ProviderResource {
+  return namedOpenAIToResource('litellm', config, index);
 }
 
 interface SponsorResourceOptions {

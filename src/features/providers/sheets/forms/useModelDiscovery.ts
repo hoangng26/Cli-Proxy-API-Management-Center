@@ -5,6 +5,7 @@ import { getErrorMessage } from '@/utils/helpers';
 import type { ModelInfo } from '@/utils/models';
 import type { ApiKeyEntryInput, ProviderBrand } from '../../types';
 import { isNamedOpenAIBrand } from '../../descriptors';
+import { normalizeLiteLLMRootUrl } from '@/components/providers/utils';
 import { resolveProbeTransport } from './probeTransport';
 import { guardConfigConnection } from '@/services/api/configValue';
 
@@ -18,6 +19,7 @@ export const MODEL_DISCOVERY_BRANDS: ReadonlyArray<ProviderBrand> = [
   'commandcode',
   'openaiCompatibility',
   'openaiChatResponses',
+  'litellm',
 ];
 
 export const isModelDiscoveryBrand = (brand: ProviderBrand): boolean =>
@@ -146,13 +148,15 @@ export function useModelDiscovery(args: UseModelDiscoveryArgs): UseModelDiscover
             transport.proxyUrl
           );
         } else if (isNamedOpenAIBrand(brand)) {
+          const discoveryBaseUrl =
+            brand === 'litellm' ? normalizeLiteLLMRootUrl(baseUrl) : baseUrl;
           const fetchOpenAIModels =
-            brand === 'openaiChatResponses'
+            brand === 'openaiChatResponses' || brand === 'litellm'
               ? modelsApi.fetchV1ModelsViaApiCall
               : modelsApi.fetchModelsViaApiCall;
           try {
             next = await fetchOpenAIModels(
-              baseUrl,
+              discoveryBaseUrl,
               key,
               baseHeaders,
               transport.authIndex,
@@ -166,7 +170,7 @@ export function useModelDiscovery(args: UseModelDiscoveryArgs): UseModelDiscover
             try {
               checkConnection();
               next = await fetchOpenAIModels(
-                baseUrl,
+                discoveryBaseUrl,
                 undefined,
                 undefined,
                 undefined,

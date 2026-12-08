@@ -103,6 +103,9 @@ export const getProviderKeyCounts = (config: Config) => ({
   openaiChatResponses:
     config.openaiChatResponses?.reduce((sum, provider) => sum + provider.apiKeyEntries.length, 0) ??
     0,
+  litellm:
+    config.litellm?.reduce((sum, provider) => sum + Math.max(provider.apiKeyEntries.length, 1), 0) ??
+    0,
 });
 
 /**

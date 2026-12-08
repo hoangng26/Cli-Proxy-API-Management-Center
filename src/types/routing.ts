@@ -36,6 +36,7 @@ export const ROUTING_COMPAT_FAMILY = 'openai-compatibility';
 export const ROUTING_COMPAT_FAMILIES = [
   ROUTING_COMPAT_FAMILY,
   'openai-chat-responses',
+  'litellm',
 ] as const;
 
 export type RoutingCompatFamily = (typeof ROUTING_COMPAT_FAMILIES)[number];
