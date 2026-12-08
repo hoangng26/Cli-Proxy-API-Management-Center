@@ -13,6 +13,7 @@ const PROVIDER_LABELS: Record<string, string> = {
   commandcode: 'CommandCode',
   openai: 'OpenAI Compatible',
   'openai-compatibility': 'OpenAI Compatible',
+  'openai-chat-responses': 'OpenAI Chat Responses',
   qwen: 'Qwen',
   kimi: 'Kimi',
   iflow: 'iFlow',

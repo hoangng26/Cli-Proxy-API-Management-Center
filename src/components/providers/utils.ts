@@ -62,10 +62,10 @@ export const buildOpenAIChatCompletionsEndpoint = (baseUrl: string): string => {
   return `${trimmed}/chat/completions`;
 };
 
-export const buildCodexResponsesEndpoint = (baseUrl: string): string => {
+const buildResponsesEndpoint = (baseUrl: string, allowBareResponsesSuffix = false): string => {
   const trimmed = normalizeUpstreamBaseUrl(baseUrl);
   if (!trimmed) return '';
-  if (/\/v1\/responses$/i.test(trimmed)) {
+  if ((allowBareResponsesSuffix ? /\/responses$/i : /\/v1\/responses$/i).test(trimmed)) {
     return trimmed;
   }
   if (/\/v1\/models$/i.test(trimmed)) {
@@ -76,6 +76,12 @@ export const buildCodexResponsesEndpoint = (baseUrl: string): string => {
   }
   return `${trimmed}/v1/responses`;
 };
+
+export const buildCodexResponsesEndpoint = (baseUrl: string): string =>
+  buildResponsesEndpoint(baseUrl, false);
+
+export const buildOpenAIChatResponsesEndpoint = (baseUrl: string): string =>
+  buildResponsesEndpoint(baseUrl, true);
 
 export const buildClaudeMessagesEndpoint = (baseUrl: string): string => {
   const trimmed = normalizeUpstreamBaseUrl(baseUrl, 'https://api.anthropic.com');

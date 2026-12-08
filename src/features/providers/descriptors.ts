@@ -203,6 +203,26 @@ export const PROVIDER_DESCRIPTORS: Record<ProviderBrand, ProviderDescriptor> = {
     supportsApiKeyEntries: true,
     sheetSize: 'lg',
   },
+  openaiChatResponses: {
+    id: 'openaiChatResponses',
+    supportsRequestScopedErrors: true,
+    supportsName: true,
+    supportsApiKey: false,
+    supportsDisabled: true,
+    supportsBaseUrl: true,
+    baseUrlRequired: true,
+    supportsProxyUrl: false,
+    supportsPrefix: true,
+    supportsModels: true,
+    supportsHeaders: true,
+    supportsExcludedModels: false,
+    supportsPriority: true,
+    supportsTestModel: true,
+    supportsWebsockets: true,
+    supportsCloak: false,
+    supportsApiKeyEntries: true,
+    sheetSize: 'lg',
+  },
   apikeyFun: {
     id: 'apikeyFun',
     supportsRequestScopedErrors: true,
@@ -329,7 +349,7 @@ export const getProviderBehaviorCapabilities = (brand: ProviderBrand) => ({
   alphaSearch: brand === 'codex',
   disableCodexCloaking: brand === 'codex',
   rebuildMidSystemMessage: brand === 'claude',
-  supportPromptCacheKey: brand === 'openaiCompatibility',
+  supportPromptCacheKey: brand === 'openaiCompatibility' || brand === 'openaiChatResponses',
 });
 
 export interface ProviderModelCapabilities {
@@ -344,8 +364,13 @@ export const getProviderModelCapabilities = (brand: ProviderBrand): ProviderMode
   maxContextLength: brand !== 'vertex',
   isCompat: brand !== 'vertex',
   configurationUpdate: brand === 'codex',
-  modalities: brand === 'openaiCompatibility',
+  modalities: brand === 'openaiCompatibility' || brand === 'openaiChatResponses',
 });
+
+export type NamedOpenAIBrand = 'openaiCompatibility' | 'openaiChatResponses';
+
+export const isNamedOpenAIBrand = (brand: ProviderBrand): brand is NamedOpenAIBrand =>
+  brand === 'openaiCompatibility' || brand === 'openaiChatResponses';
 
 export const PROVIDER_BRAND_ORDER: ProviderBrand[] = [
   'kimi',
@@ -358,6 +383,7 @@ export const PROVIDER_BRAND_ORDER: ProviderBrand[] = [
   'vertex',
   'commandcode',
   'openaiCompatibility',
+  'openaiChatResponses',
   'apikeyFun',
   'fennoAI',
   'qiniuCloud',

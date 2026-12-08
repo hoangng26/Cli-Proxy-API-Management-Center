@@ -33,6 +33,13 @@ export type RoutingKeyFamily = (typeof ROUTING_KEY_FAMILIES)[number];
 
 export const ROUTING_COMPAT_FAMILY = 'openai-compatibility';
 
+export const ROUTING_COMPAT_FAMILIES = [
+  ROUTING_COMPAT_FAMILY,
+  'openai-chat-responses',
+] as const;
+
+export type RoutingCompatFamily = (typeof ROUTING_COMPAT_FAMILIES)[number];
+
 export type RoutingMemberKind = 'apiKey' | 'compat' | 'credential';
 
 export type RoutingMemberLocation =
@@ -46,6 +53,7 @@ export type RoutingMemberLocation =
     }
   | {
       kind: 'compat';
+      family: RoutingCompatFamily;
       groupIndex: number;
       name: string;
       keys: { apiKey: string; proxyUrl: string }[];

@@ -14,6 +14,7 @@ import type {
   ProviderSource,
   GeminiKeyConfig,
   ModelAlias,
+  OpenAIChatResponsesProviderConfig,
   OpenAIProviderConfig,
   ProviderKeyConfig,
 } from '@/types';
@@ -26,6 +27,7 @@ import {
   geminiToResource,
   interactionsToResource,
   metaToResource,
+  openaiChatResponsesToResource,
   openaiToResource,
   qiniuCloudToResource,
   aiCodeMirrorToResource,
@@ -34,7 +36,12 @@ import {
   vertexToResource,
   xaiToResource,
 } from './adapters';
-import { PROVIDER_BRAND_ORDER, PROVIDER_DESCRIPTORS } from './descriptors';
+import {
+  isNamedOpenAIBrand,
+  PROVIDER_BRAND_ORDER,
+  PROVIDER_DESCRIPTORS,
+  type NamedOpenAIBrand,
+} from './descriptors';
 import { buildRuntimePolicy } from './runtimePolicy';
 import { buildModelOptions } from './modelOptions';
 import { pickProviderBehavior } from './providerBehavior';
@@ -126,7 +133,7 @@ export const buildExcludedModels = (
 ): string[] | undefined => {
   const list = parseTextList(textValue);
   const filtered = list.filter((v) => v !== '*');
-  if (brand === 'openaiCompatibility') {
+  if (isNamedOpenAIBrand(brand)) {
     return filtered.length ? filtered : undefined;
   }
   if (disabled) {
@@ -308,8 +315,9 @@ export function buildNativeConnectionMembers(
 
 export const buildOpenAIConfig = (
   input: ProviderEntryFormInput,
-  existing?: OpenAIProviderConfig | null
-): OpenAIProviderConfig => {
+  existing?: OpenAIProviderConfig | OpenAIChatResponsesProviderConfig | null,
+  brand: NamedOpenAIBrand = 'openaiCompatibility'
+): OpenAIProviderConfig | OpenAIChatResponsesProviderConfig => {
   const headers = headersFromEntries(input.headers);
   const models = buildModelAliases(input.models, true);
   const apiKeyEntries =
@@ -319,24 +327,37 @@ export const buildOpenAIConfig = (
         sourceIndex: entry.sourceIndex,
         proxyUrl: entry.proxyUrl.trim() || undefined,
         weight: entry.weight,
+        ...(entry.websockets !== undefined ? { websockets: entry.websockets } : {}),
+        ...(entry.connectionPool !== undefined ? { connectionPool: entry.connectionPool } : {}),
         authIndex: entry.authIndex?.trim() || undefined,
       }))
       .filter((entry) => entry.apiKey) ?? [];
 
-  return {
+  const next: OpenAIProviderConfig | OpenAIChatResponsesProviderConfig = {
     ...(existing ?? {}),
     name: input.name.trim(),
     baseUrl: input.baseUrl.trim(),
     prefix: input.prefix.trim() || undefined,
     apiKeyEntries,
     disabled: input.disabled,
-    ...pickProviderBehavior(input, 'openaiCompatibility'),
+    ...pickProviderBehavior(input, brand),
     disableCooling: input.disableCooling,
     ...(input.runtimePolicy ? buildRuntimePolicy(input.runtimePolicy) : {}),
     headers: Object.keys(headers).length ? headers : undefined,
     models: models.length ? models : undefined,
     priority: input.priority,
   };
+  if (brand === 'openaiChatResponses') {
+    if (input.connectionPool !== undefined) {
+      next.connectionPool = input.connectionPool;
+    } else {
+      delete next.connectionPool;
+    }
+    if (input.websockets !== undefined) {
+      (next as OpenAIChatResponsesProviderConfig).websockets = input.websockets;
+    }
+  }
+  return next;
 };
 
 const sponsorEntryApiKey = (entry: SponsorKeyEntryInput): string =>
@@ -547,6 +568,11 @@ export const buildProviderGroups = (config: Config): ProviderGroup[] => {
             return out;
           },
           []
+        );
+        break;
+      case 'openaiChatResponses':
+        resources = (config.openaiChatResponses ?? []).map((item, index) =>
+          openaiChatResponsesToResource(item, index)
         );
         break;
       case 'apikeyFun': {
@@ -791,7 +817,11 @@ export function useProviderWorkbench(): UseProviderWorkbenchResult {
       setMutating(true);
       try {
         if (brand === 'openaiCompatibility') {
-          await providersApi.createOpenAIProvider(buildOpenAIConfig(input));
+          await providersApi.createOpenAIProvider(buildOpenAIConfig(input, null, brand));
+        } else if (brand === 'openaiChatResponses') {
+          await providersApi.createOpenAIChatResponsesProvider(
+            buildOpenAIConfig(input, null, brand)
+          );
         } else if (isMultiProtocolSponsorBrand(brand)) {
           await persistSponsorConfig(brand, input);
         }
@@ -816,7 +846,16 @@ export function useProviderWorkbench(): UseProviderWorkbenchResult {
           await providersApi.updateOpenAIProvider(
             selector.name,
             selector.index,
-            buildOpenAIConfig(input, resource.raw as OpenAIProviderConfig)
+            buildOpenAIConfig(input, resource.raw as OpenAIProviderConfig, brand)
+          );
+        } else if (
+          brand === 'openaiChatResponses' &&
+          selector.brand === 'openaiChatResponses'
+        ) {
+          await providersApi.updateOpenAIChatResponsesProvider(
+            selector.name,
+            selector.index,
+            buildOpenAIConfig(input, resource.raw as OpenAIChatResponsesProviderConfig, brand)
           );
         } else if (isMultiProtocolSponsorBrand(brand)) {
           await persistSponsorConfig(brand, input);
@@ -846,6 +885,15 @@ export function useProviderWorkbench(): UseProviderWorkbenchResult {
             (item, index) => (item.sourceIndex ?? index) !== sel.index
           );
           updateConfigValue('openai-compatibility', next);
+        } else if (sel.brand === 'openaiChatResponses') {
+          await providersApi.deleteOpenAIChatResponsesProvider(
+            sel.index,
+            (resource.raw as OpenAIChatResponsesProviderConfig).source
+          );
+          const next = (config?.openaiChatResponses ?? []).filter(
+            (item, index) => (item.sourceIndex ?? index) !== sel.index
+          );
+          updateConfigValue('openai-chat-responses', next);
         } else if (isMultiProtocolSponsorBrand(sel.brand)) {
           await runSponsorMutationWithRecovery(async (assertConnection) => {
             const raw = resource.raw as SponsorProviderRaw;
@@ -907,6 +955,15 @@ export function useProviderWorkbench(): UseProviderWorkbenchResult {
             selector.index,
             disabled,
             (resource.raw as OpenAIProviderConfig).source
+          );
+        } else if (
+          brand === 'openaiChatResponses' &&
+          selector.brand === 'openaiChatResponses'
+        ) {
+          await providersApi.updateOpenAIChatResponsesProviderDisabled(
+            selector.index,
+            disabled,
+            (resource.raw as OpenAIChatResponsesProviderConfig).source
           );
         } else if (isMultiProtocolSponsorBrand(brand)) {
           await runSponsorMutationWithRecovery(
