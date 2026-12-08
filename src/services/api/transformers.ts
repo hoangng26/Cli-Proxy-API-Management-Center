@@ -341,7 +341,7 @@ const normalizeOpenAIProvider = (
       result.priority = parsed;
     }
   }
-  const authIndex = normalizeAuthIndex(provider['auth-index']);
+  const authIndex = normalizeAuthIndex(provider['auth_index'] ?? provider['auth-index']);
   if (authIndex) result.authIndex = authIndex;
   if (sourceIndex !== undefined) result.sourceIndex = sourceIndex;
   return result;

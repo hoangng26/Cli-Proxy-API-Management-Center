@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { normalizeConfigResponse } from '../src/services/api/transformers';
 import { ROUTING_COMPAT_FAMILIES } from '../src/types/routing';
+import { getProviderBehaviorCapabilities } from '../src/features/providers/descriptors';
 import {
   buildLiteLLMChatCompletionsEndpoint,
   buildLiteLLMModelsEndpoint,
@@ -60,5 +61,6 @@ describe('LiteLLM v8 API and routing contract', () => {
     );
     expect(isValidLiteLLMRootUrl('https://litellm.example.com/v1')).toBe(true);
     expect(isValidLiteLLMRootUrl('ftp://litellm.example.com')).toBe(false);
+    expect(getProviderBehaviorCapabilities('litellm').supportPromptCacheKey).toBe(false);
   });
 });

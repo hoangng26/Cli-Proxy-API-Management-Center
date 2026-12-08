@@ -349,8 +349,7 @@ export const getProviderBehaviorCapabilities = (brand: ProviderBrand) => ({
   alphaSearch: brand === 'codex',
   disableCodexCloaking: brand === 'codex',
   rebuildMidSystemMessage: brand === 'claude',
-  supportPromptCacheKey:
-    brand === 'openaiCompatibility' || brand === 'openaiChatResponses' || brand === 'litellm',
+  supportPromptCacheKey: brand === 'openaiCompatibility' || brand === 'openaiChatResponses',
 });
 
 export interface ProviderModelCapabilities {

@@ -313,7 +313,7 @@ export function useConnectivityTest(
       if (!hasHeader(headerObj, 'authorization')) {
         if (entryKey) {
           headerObj.Authorization = `Bearer ${entryKey}`;
-        } else if (resolvedAuthIndex) {
+        } else if (resolvedAuthIndex && brand !== 'litellm') {
           headerObj.Authorization = 'Bearer $TOKEN$';
         }
       }
@@ -363,7 +363,12 @@ export function useConnectivityTest(
   const runOpenAIAllKeys = useCallback(async (): Promise<void> => {
     if (!isNamedOpenAIBrand(brand)) return;
     const entries = apiKeyEntries ?? [];
-    if (!entries.length) return;
+    if (!entries.length) {
+      if (brand === 'litellm') {
+        await runOpenAIKey(0);
+      }
+      return;
+    }
     await Promise.all(entries.map((_, idx) => runOpenAIKey(idx)));
   }, [apiKeyEntries, brand, runOpenAIKey]);
 
