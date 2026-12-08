@@ -14,6 +14,7 @@ const PROVIDER_LABELS: Record<string, string> = {
   openai: 'OpenAI Compatible',
   'openai-compatibility': 'OpenAI Compatible',
   'openai-chat-responses': 'OpenAI Chat Responses',
+  litellm: 'LiteLLM',
   qwen: 'Qwen',
   kimi: 'Kimi',
   iflow: 'iFlow',

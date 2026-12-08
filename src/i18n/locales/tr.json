@@ -2246,10 +2246,12 @@
       "apikeyFun": "APIKEY.FUN",
       "fennoAI": "FennoAI",
       "qiniuCloud": "Qiniu Cloud",
-      "kimi": "Kimi"
+      "kimi": "Kimi",
+      "litellm": "LiteLLM"
     },
     "providerDescriptions": {
-      "openaiChatResponses": "Chat Completions ve çoklu protokol istemcileri için OpenAI Responses API (/v1/responses) üst akışı"
+      "openaiChatResponses": "Chat Completions ve çoklu protokol istemcileri için OpenAI Responses API (/v1/responses) üst akışı",
+      "litellm": "Yerel OpenAI Chat, OpenAI Responses ve Anthropic Messages protokollerini ileten LiteLLM Proxy üst akışı"
     },
     "table": {
       "metrics": {
@@ -2433,7 +2435,8 @@
         "advanced": "Gelişmiş"
       },
       "headerName": "Başlık adı",
-      "headerValue": "Başlık değeri"
+      "headerValue": "Başlık değeri",
+      "litellmBaseUrlHint": "LiteLLM Proxy kök URL’sini (ör. https://litellm.example.com) veya /v1 yolunu kabul eder; sondaki /v1 normalleştirilir."
     },
     "delete": {
       "title": "Kaynağı Sil",

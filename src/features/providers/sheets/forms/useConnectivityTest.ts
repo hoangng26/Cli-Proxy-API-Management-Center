@@ -10,6 +10,8 @@ import {
   INTERACTIONS_API_REVISION,
   buildOpenAIChatCompletionsEndpoint,
   buildOpenAIChatResponsesEndpoint,
+  buildLiteLLMChatCompletionsEndpoint,
+  isValidLiteLLMRootUrl,
 } from '@/components/providers/utils';
 import { buildHeaderObject, hasHeader } from '@/utils/headers';
 import { getErrorMessage } from '@/utils/helpers';
@@ -264,10 +266,19 @@ export function useConnectivityTest(
         });
         return false;
       }
+      if (brand === 'litellm' && !isValidLiteLLMRootUrl(trimmedBase)) {
+        updateOpenaiStatus(idx, {
+          state: 'error',
+          message: messages.endpointInvalid,
+        });
+        return false;
+      }
       const endpoint =
         brand === 'openaiChatResponses'
           ? buildOpenAIChatResponsesEndpoint(trimmedBase)
-          : buildOpenAIChatCompletionsEndpoint(trimmedBase);
+          : brand === 'litellm'
+            ? buildLiteLLMChatCompletionsEndpoint(trimmedBase)
+            : buildOpenAIChatCompletionsEndpoint(trimmedBase);
       if (!endpoint) {
         updateOpenaiStatus(idx, {
           state: 'error',
@@ -279,7 +290,7 @@ export function useConnectivityTest(
       const entryKey = (entry?.apiKey ?? '').trim() || (entry?.existingApiKey ?? '').trim();
       const resolvedAuthIndex =
         (entry?.authIndex ?? '').trim() || (authIndex ?? '').trim() || undefined;
-      if (!entryKey && !resolvedAuthIndex) {
+      if (brand !== 'litellm' && !entryKey && !resolvedAuthIndex) {
         updateOpenaiStatus(idx, {
           state: 'error',
           message: messages.apiKeyRequired,
@@ -302,7 +313,7 @@ export function useConnectivityTest(
       if (!hasHeader(headerObj, 'authorization')) {
         if (entryKey) {
           headerObj.Authorization = `Bearer ${entryKey}`;
-        } else if (resolvedAuthIndex) {
+        } else if (resolvedAuthIndex && brand !== 'litellm') {
           headerObj.Authorization = 'Bearer $TOKEN$';
         }
       }
@@ -352,7 +363,12 @@ export function useConnectivityTest(
   const runOpenAIAllKeys = useCallback(async (): Promise<void> => {
     if (!isNamedOpenAIBrand(brand)) return;
     const entries = apiKeyEntries ?? [];
-    if (!entries.length) return;
+    if (!entries.length) {
+      if (brand === 'litellm') {
+        await runOpenAIKey(0);
+      }
+      return;
+    }
     await Promise.all(entries.map((_, idx) => runOpenAIKey(idx)));
   }, [apiKeyEntries, brand, runOpenAIKey]);
 

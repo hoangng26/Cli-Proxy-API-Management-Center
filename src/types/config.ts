@@ -8,6 +8,7 @@ import type {
   ProviderKeyConfig,
   OpenAIProviderConfig,
   OpenAIChatResponsesProviderConfig,
+  LiteLLMProviderConfig,
 } from './provider';
 
 export interface QuotaExceededConfig {
@@ -38,6 +39,7 @@ export interface Config {
   commandcodeApiKeys?: ProviderKeyConfig[];
   openaiCompatibility?: OpenAIProviderConfig[];
   openaiChatResponses?: OpenAIChatResponsesProviderConfig[];
+  litellm?: LiteLLMProviderConfig[];
   oauthExcludedModels?: Record<string, string[]>;
   raw?: Record<string, unknown>;
 }
@@ -64,4 +66,5 @@ export type RawConfigSection =
   | 'commandcode-api-key'
   | 'openai-compatibility'
   | 'openai-chat-responses'
+  | 'litellm'
   | 'oauth-excluded-models';

@@ -25,6 +25,7 @@ export type ProviderBrand =
   | 'commandcode'
   | 'openaiCompatibility'
   | 'openaiChatResponses'
+  | 'litellm'
   | 'apikeyFun'
   | 'fennoAI'
   | 'qiniuCloud'
@@ -50,6 +51,7 @@ export type ProviderResourceSelector =
   | { brand: 'commandcode'; apiKey: string; baseUrl?: string; index: number }
   | { brand: 'openaiCompatibility'; name: string; index: number }
   | { brand: 'openaiChatResponses'; name: string; index: number }
+  | { brand: 'litellm'; name: string; index: number }
   | {
       brand: 'apikeyFun';
       openaiIndices: number[];

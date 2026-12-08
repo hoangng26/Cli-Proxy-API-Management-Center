@@ -34,6 +34,7 @@ import {
 } from '@/components/providers/SensitiveReplacementEditor';
 import type {
   GeminiKeyConfig,
+  LiteLLMProviderConfig,
   OpenAIChatResponsesProviderConfig,
   OpenAIProviderConfig,
   ProviderKeyConfig,
@@ -192,7 +193,8 @@ function buildInitialForm(
       runtimePolicy: readRuntimePolicy(cfg),
       ...pickProviderBehavior(cfg, brand),
       priority: cfg.priority,
-      connectionPool: brand === 'openaiChatResponses' ? cfg.connectionPool : undefined,
+      connectionPool:
+        brand === 'openaiChatResponses' || brand === 'litellm' ? cfg.connectionPool : undefined,
       websockets:
         brand === 'openaiChatResponses'
           ? (cfg as OpenAIChatResponsesProviderConfig).websockets === true
@@ -211,7 +213,10 @@ function buildInitialForm(
       headers: cfg.headers
         ? Object.entries(cfg.headers).map(([k, v]) => ({ key: k, value: String(v) }))
         : [emptyHeader()],
-      excludedModelsText: '',
+      excludedModelsText:
+        brand === 'litellm'
+          ? ((cfg as LiteLLMProviderConfig).excludedModels ?? []).join('\n')
+          : '',
       testModel: '',
       apiKeyEntries: cfg.apiKeyEntries?.length
         ? cfg.apiKeyEntries.map((entry) => ({
@@ -620,13 +625,17 @@ function ProviderFields({
 
         {scope !== 'member' && descriptor.supportsBaseUrl ? (
           <div className={styles.field}>
-            {brand === 'openaiChatResponses' ? (
+            {brand === 'openaiChatResponses' || brand === 'litellm' ? (
               <FieldLabel
                 className={styles.labelLine}
                 labelClassName={styles.label}
                 htmlFor={`${fid}-baseUrl`}
                 label={t('providersPage.form.baseUrl')}
-                hint={t('providersPage.form.openaiChatResponsesBaseUrlHint')}
+                hint={
+                  brand === 'litellm'
+                    ? t('providersPage.form.litellmBaseUrlHint')
+                    : t('providersPage.form.openaiChatResponsesBaseUrlHint')
+                }
                 hintId={`${fid}-baseUrl-hint`}
               />
             ) : (
@@ -642,11 +651,15 @@ function ProviderFields({
               placeholder={
                 brand === 'openaiChatResponses'
                   ? 'https://api.openai.com/v1'
-                  : 'https://api.example.com'
+                  : brand === 'litellm'
+                    ? 'https://litellm.example.com'
+                    : 'https://api.example.com'
               }
               aria-required={descriptor.baseUrlRequired || undefined}
               aria-describedby={
-                brand === 'openaiChatResponses' ? `${fid}-baseUrl-hint` : undefined
+                brand === 'openaiChatResponses' || brand === 'litellm'
+                  ? `${fid}-baseUrl-hint`
+                  : undefined
               }
               disabled={mutating}
             />

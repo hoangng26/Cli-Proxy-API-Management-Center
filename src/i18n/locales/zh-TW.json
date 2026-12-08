@@ -2237,10 +2237,12 @@
       "apikeyFun": "APIKEY.FUN",
       "fennoAI": "FennoAI",
       "qiniuCloud": "七牛雲",
-      "kimi": "Kimi"
+      "kimi": "Kimi",
+      "litellm": "LiteLLM"
     },
     "providerDescriptions": {
-      "openaiChatResponses": "面向 Chat Completions 與多協定用戶端的 OpenAI Responses API (/v1/responses) 上游"
+      "openaiChatResponses": "面向 Chat Completions 與多協定用戶端的 OpenAI Responses API (/v1/responses) 上游",
+      "litellm": "原生透傳 OpenAI Chat、OpenAI Responses 與 Anthropic Messages 協定的 LiteLLM Proxy 上游"
     },
     "table": {
       "metrics": {
@@ -2424,7 +2426,8 @@
         "advanced": "進階"
       },
       "headerName": "請求標頭名稱",
-      "headerValue": "請求標頭值"
+      "headerValue": "請求標頭值",
+      "litellmBaseUrlHint": "支援 LiteLLM Proxy 根位址（例如 https://litellm.example.com）或 /v1；結尾 /v1 會自動正規化。"
     },
     "delete": {
       "title": "刪除資源",
