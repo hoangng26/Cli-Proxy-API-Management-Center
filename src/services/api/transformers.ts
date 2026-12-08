@@ -5,6 +5,7 @@ import type {
   GeminiKeyConfig,
   ModelAlias,
   OpenAIChatResponsesProviderConfig,
+  LiteLLMProviderConfig,
   OpenAIProviderConfig,
   ProviderKeyConfig,
 } from '@/types';
@@ -284,7 +285,7 @@ const normalizeOpenAIProvider = (
   provider: unknown,
   sourceIndex?: number,
   family: NamedOpenAIProviderFamily = 'openai-compatibility'
-): OpenAIProviderConfig | OpenAIChatResponsesProviderConfig | null => {
+): OpenAIProviderConfig | OpenAIChatResponsesProviderConfig | LiteLLMProviderConfig | null => {
   if (!isRecord(provider)) return null;
   const name = provider.name;
   const baseUrl = provider['base-url'];
@@ -303,7 +304,7 @@ const normalizeOpenAIProvider = (
   const models = normalizeModelAliases(provider.models);
   const priority = provider.priority;
 
-  const result: OpenAIProviderConfig | OpenAIChatResponsesProviderConfig = {
+  const result: OpenAIProviderConfig | OpenAIChatResponsesProviderConfig | LiteLLMProviderConfig = {
     name: String(name),
     baseUrl: String(baseUrl),
     apiKeyEntries,
@@ -316,6 +317,12 @@ const normalizeOpenAIProvider = (
     const websockets = normalizeBoolean(provider.websockets);
     if (websockets !== undefined) {
       (result as OpenAIChatResponsesProviderConfig).websockets = websockets;
+    }
+  }
+  if (family === 'litellm') {
+    const excludedModels = normalizeExcludedModels(provider['excluded-models']);
+    if (excludedModels.length) {
+      (result as LiteLLMProviderConfig).excludedModels = excludedModels;
     }
   }
   const supportPromptCacheKey = normalizeBoolean(provider['support-prompt-cache-key']);
@@ -366,13 +373,18 @@ export const supportsEndpointOnlyKey = (family?: ProviderFamily) =>
 const isNamedOpenAIProviderFamily = (
   family?: ProviderFamily
 ): family is NamedOpenAIProviderFamily =>
-  family === 'openai-compatibility' || family === 'openai-chat-responses';
+  family === 'openai-compatibility' ||
+  family === 'openai-chat-responses' ||
+  family === 'litellm';
 
 /** Resolve effective values for display only; retain the complete persisted group for writes. */
 export const normalizeProviderGroups = (groups: unknown, family?: ProviderFamily) => {
   if (!Array.isArray(groups)) return [];
   return groups.flatMap<
-    ProviderKeyConfig | OpenAIProviderConfig | OpenAIChatResponsesProviderConfig
+    | ProviderKeyConfig
+    | OpenAIProviderConfig
+    | OpenAIChatResponsesProviderConfig
+    | LiteLLMProviderConfig
   >((group, groupIndex) => {
     if (!isRecord(group) || !Array.isArray(group.keys)) return [];
     if (isNamedOpenAIProviderFamily(family)) {
@@ -465,6 +477,10 @@ export const normalizeConfigResponse = (raw: unknown): Config => {
     at('api-keys.openai-chat-responses'),
     'openai-chat-responses'
   ) as OpenAIChatResponsesProviderConfig[];
+  config.litellm = normalizeProviderGroups(
+    at('api-keys.litellm'),
+    'litellm'
+  ) as LiteLLMProviderConfig[];
   config.oauthExcludedModels = normalizeOauthExcluded(at('oauth.excluded-models'));
   return config;
 };

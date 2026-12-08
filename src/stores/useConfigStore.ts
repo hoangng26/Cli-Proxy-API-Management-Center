@@ -137,6 +137,9 @@ export const useConfigStore = create<ConfigState>((set, get) => ({
         case 'openai-chat-responses':
           nextConfig.openaiChatResponses = value as Config['openaiChatResponses'];
           break;
+        case 'litellm':
+          nextConfig.litellm = value as Config['litellm'];
+          break;
         case 'oauth-excluded-models':
           nextConfig.oauthExcludedModels = value as Config['oauthExcludedModels'];
           break;

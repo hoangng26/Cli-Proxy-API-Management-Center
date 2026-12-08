@@ -142,3 +142,7 @@ export interface OpenAIProviderConfig extends ProviderRuntimePolicy, ProviderBeh
 export interface OpenAIChatResponsesProviderConfig extends OpenAIProviderConfig {
   websockets?: boolean;
 }
+
+export interface LiteLLMProviderConfig extends OpenAIProviderConfig {
+  excludedModels?: string[];
+}
