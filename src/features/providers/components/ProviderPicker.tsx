@@ -96,7 +96,9 @@ export function ProviderPicker({ groups, variant = 'sheet', onPick }: ProviderPi
         title={
           brand === 'openaiChatResponses'
             ? t('providersPage.providerDescriptions.openaiChatResponses')
-            : undefined
+            : brand === 'litellm'
+              ? t('providersPage.providerDescriptions.litellm')
+              : undefined
         }
       >
         <BrandLogo brand={brand} size={28} />

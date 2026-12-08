@@ -223,7 +223,10 @@ function compatMembers(raw: unknown, family: RoutingCompatFamily): RoutingMember
       disabled: group.disabled === true,
       locked: false,
       prefix: readText(group.prefix),
-      excludedModels: [],
+      excludedModels:
+        family === 'litellm' && Array.isArray(group['excluded-models'])
+          ? group['excluded-models'].map(readText).filter(Boolean)
+          : [],
       modelSource: models.length > 0 ? { type: 'list', models } : { type: 'none' },
       unavailable: false,
       cooldowns: null,

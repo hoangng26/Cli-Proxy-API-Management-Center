@@ -21,6 +21,7 @@ const FAMILY_BRANDS: Record<string, ProviderBrand> = {
   commandcode: 'commandcode',
   'openai-compatibility': 'openaiCompatibility',
   'openai-chat-responses': 'openaiChatResponses',
+  litellm: 'litellm',
 };
 
 function memberIcon(member: RoutingMember, theme: ResolvedTheme): string | null {
