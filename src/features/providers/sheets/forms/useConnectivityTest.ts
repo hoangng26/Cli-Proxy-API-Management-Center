@@ -12,6 +12,9 @@ import {
   buildOpenAIChatResponsesEndpoint,
   buildLiteLLMChatCompletionsEndpoint,
   isValidLiteLLMRootUrl,
+  COMMANDCODE_API_VERSION,
+  buildCommandCodeGenerateEndpoint,
+  buildCommandCodeProbePayload,
 } from '@/components/providers/utils';
 import { buildHeaderObject, hasHeader } from '@/utils/headers';
 import { getErrorMessage } from '@/utils/helpers';
@@ -130,12 +133,14 @@ export interface UseConnectivityTestResult {
   codexStatus: ConnectivityStatus;
   geminiStatus: ConnectivityStatus;
   claudeStatus: ConnectivityStatus;
+  commandcodeStatus: ConnectivityStatus;
   isTestingAny: boolean;
   runOpenAIKey: (idx: number) => Promise<boolean>;
   runOpenAIAllKeys: () => Promise<void>;
   runCodex: () => Promise<void>;
   runGemini: () => Promise<void>;
   runClaude: () => Promise<void>;
+  runCommandCode: () => Promise<void>;
 }
 
 async function requestProbe(request: ApiCallRequest, savedProxyUrl?: string) {
@@ -182,6 +187,7 @@ export function useConnectivityTest(
   const [codexStatus, setCodexStatus] = useState<ConnectivityStatus>(IDLE);
   const [geminiStatus, setGeminiStatus] = useState<ConnectivityStatus>(IDLE);
   const [claudeStatus, setClaudeStatus] = useState<ConnectivityStatus>(IDLE);
+  const [commandcodeStatus, setCommandcodeStatus] = useState<ConnectivityStatus>(IDLE);
   const [inFlight, setInFlight] = useState(0);
 
   const entrySignatures = useMemo(
@@ -244,6 +250,7 @@ export function useConnectivityTest(
     setCodexStatus(IDLE);
     setGeminiStatus(IDLE);
     setClaudeStatus(IDLE);
+    setCommandcodeStatus(IDLE);
   }, [signature]);
 
   const updateOpenaiStatus = useCallback((idx: number, value: ConnectivityStatus) => {
@@ -637,16 +644,105 @@ export function useConnectivityTest(
     proxyUrl,
   ]);
 
+  const runCommandCode = useCallback(async (): Promise<void> => {
+    if (brand !== 'commandcode') return;
+
+    const endpoint = buildCommandCodeGenerateEndpoint(baseUrl ?? '');
+    if (!endpoint) {
+      setCommandcodeStatus({ state: 'error', message: messages.endpointInvalid });
+      return;
+    }
+    const model = pickModel(testModel, models);
+    if (!model) {
+      setCommandcodeStatus({ state: 'error', message: messages.modelRequired });
+      return;
+    }
+
+    const customHeaders = buildHeaderObject(formHeaders);
+    const explicitKey = (apiKey ?? '').trim();
+    const persistedKey = (fallbackApiKey ?? '').trim();
+    const headerKey = resolveBearerToken(customHeaders);
+    const hasAuthHeader = hasHeader(customHeaders, 'authorization');
+    const resolvedKey = explicitKey || persistedKey || headerKey;
+    const resolvedAuthIndex = (authIndex ?? '').trim() || undefined;
+
+    if (!resolvedKey && !hasAuthHeader && !resolvedAuthIndex) {
+      setCommandcodeStatus({ state: 'error', message: messages.apiKeyRequired });
+      return;
+    }
+
+    const payload = buildCommandCodeProbePayload(model);
+    const headerObj: Record<string, string> = {
+      'Content-Type': 'application/json',
+      ...customHeaders,
+    };
+    if (!hasHeader(headerObj, 'x-session-id')) {
+      headerObj['x-session-id'] = payload.threadId;
+    }
+    if (!hasHeader(headerObj, 'x-command-code-version')) {
+      headerObj['x-command-code-version'] = COMMANDCODE_API_VERSION;
+    }
+    if (!hasHeader(headerObj, 'x-cli-environment')) {
+      headerObj['x-cli-environment'] = 'cli';
+    }
+    if (!hasAuthHeader && resolvedKey) {
+      headerObj.Authorization = `Bearer ${resolvedKey}`;
+    } else if (!hasAuthHeader && resolvedAuthIndex) {
+      headerObj.Authorization = 'Bearer $TOKEN$';
+    }
+
+    setCommandcodeStatus({ state: 'loading', message: '' });
+    setInFlight((n) => n + 1);
+    try {
+      const result = await requestProbe(
+        {
+          authIndex: resolvedAuthIndex,
+          proxy_url: proxyUrl,
+          method: 'POST',
+          url: endpoint,
+          header: headerObj,
+          data: JSON.stringify(payload),
+        },
+        savedProxyUrl
+      );
+      if (result.statusCode < 200 || result.statusCode >= 300) {
+        throw new Error(getApiCallErrorMessage(result));
+      }
+      setCommandcodeStatus({ state: 'success', message: '' });
+    } catch (err) {
+      setCommandcodeStatus({
+        state: 'error',
+        message: requestFailureMessage(err, messages),
+      });
+    } finally {
+      setInFlight((n) => n - 1);
+    }
+  }, [
+    apiKey,
+    authIndex,
+    baseUrl,
+    brand,
+    fallbackApiKey,
+    formHeaders,
+    messages,
+    models,
+    testModel,
+    savedProxyUrl,
+    proxyUrl,
+  ]);
+
   return {
     openaiStatuses,
     codexStatus,
     geminiStatus,
     claudeStatus,
+    commandcodeStatus,
     isTestingAny: inFlight > 0,
     runOpenAIKey,
     runOpenAIAllKeys,
     runCodex,
     runGemini,
     runClaude,
+    runCommandCode,
   };
 }

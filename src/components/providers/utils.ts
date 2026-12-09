@@ -11,6 +11,8 @@ import {
 
 const DISABLE_ALL_MODELS_RULE = '*';
 const DEFAULT_GEMINI_BASE_URL = 'https://generativelanguage.googleapis.com';
+const DEFAULT_COMMANDCODE_BASE_URL = 'https://api.commandcode.ai';
+export const COMMANDCODE_API_VERSION = '0.25.7';
 
 export const hasDisableAllModelsRule = (models?: string[]) =>
   Array.isArray(models) &&
@@ -165,6 +167,45 @@ export const buildGeminiGenerateContentEndpoint = (baseUrl: string, model: strin
 
   return `${root}/${resource}:generateContent`;
 };
+
+const createCommandCodeProbeUuid = (): string => {
+  if (typeof globalThis.crypto?.randomUUID === 'function') {
+    return globalThis.crypto.randomUUID();
+  }
+  return `probe-${Date.now()}-${Math.random().toString(16).slice(2, 10)}`;
+};
+
+export const buildCommandCodeGenerateEndpoint = (baseUrl: string): string => {
+  const trimmed = normalizeUpstreamBaseUrl(baseUrl, DEFAULT_COMMANDCODE_BASE_URL);
+  if (!trimmed) return '';
+  if (/\/alpha\/generate$/i.test(trimmed)) {
+    return trimmed;
+  }
+  return `${trimmed.replace(/\/+$/g, '')}/alpha/generate`;
+};
+
+export const buildCommandCodeProbePayload = (model: string) => ({
+  threadId: createCommandCodeProbeUuid(),
+  memory: '',
+  config: {
+    workingDir: '',
+    date: new Date().toISOString().slice(0, 10),
+    environment: 'web',
+    structure: [],
+    isGitRepo: false,
+    currentBranch: '',
+    mainBranch: '',
+    gitStatus: '',
+    recentCommits: [],
+  },
+  params: {
+    model,
+    stream: true,
+    max_tokens: 8,
+    temperature: 0.3,
+    messages: [{ role: 'user', content: [{ type: 'text', text: 'Hi' }] }],
+  },
+});
 
 export const getProviderUsageKey = (provider: string): string => {
   if (provider === 'interactions') return 'gemini-interactions';
