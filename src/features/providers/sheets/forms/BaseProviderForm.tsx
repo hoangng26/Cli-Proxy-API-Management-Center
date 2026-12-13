@@ -562,7 +562,9 @@ function ProviderFields({
         ? { status: connectivity.geminiStatus, run: connectivity.runGemini }
         : isClaudeLikeBrand(brand)
           ? { status: connectivity.claudeStatus, run: connectivity.runClaude }
-          : null;
+          : brand === 'commandcode'
+            ? { status: connectivity.commandcodeStatus, run: connectivity.runCommandCode }
+            : null;
 
   const updateModelEntry = (idx: number, patch: Partial<ModelEntryInput>) => {
     updateField(

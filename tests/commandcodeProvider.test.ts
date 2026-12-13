@@ -6,6 +6,11 @@ import { commandcodeToResource } from '@/features/providers/adapters';
 import { modelsApi } from '@/services/api/models';
 import { apiCallApi } from '@/services/api/apiCall';
 import { ROUTING_KEY_FAMILIES } from '@/types/routing';
+import {
+  COMMANDCODE_API_VERSION,
+  buildCommandCodeGenerateEndpoint,
+  buildCommandCodeProbePayload,
+} from '@/components/providers/utils';
 
 describe('commandcode provider', () => {
   const restoreFns: Array<() => void> = [];
@@ -44,7 +49,7 @@ describe('commandcode provider', () => {
 
   it('registers commandcode as a native family with expected descriptor flags and resource adapter', () => {
     expect(isNativeFamily('commandcode')).toBe(true);
-    expect(PROVIDER_DESCRIPTORS.commandcode.supportsTestModel).toBe(false);
+    expect(PROVIDER_DESCRIPTORS.commandcode.supportsTestModel).toBe(true);
     expect(PROVIDER_DESCRIPTORS.commandcode.baseUrlRequired).toBe(false);
 
     const resource = commandcodeToResource(
@@ -93,5 +98,26 @@ describe('commandcode provider', () => {
 
   it('includes commandcode in ROUTING_KEY_FAMILIES', () => {
     expect(ROUTING_KEY_FAMILIES).toContain('commandcode');
+  });
+
+  it('builds CommandCode /alpha/generate endpoint and probe payload', () => {
+    expect(buildCommandCodeGenerateEndpoint('')).toBe('https://api.commandcode.ai/alpha/generate');
+    expect(buildCommandCodeGenerateEndpoint('https://custom.commandcode.ai/')).toBe(
+      'https://custom.commandcode.ai/alpha/generate'
+    );
+    expect(buildCommandCodeGenerateEndpoint('https://custom.commandcode.ai/alpha/generate')).toBe(
+      'https://custom.commandcode.ai/alpha/generate'
+    );
+
+    const payload = buildCommandCodeProbePayload('cc-sonnet');
+    expect(payload.threadId).toBeTruthy();
+    expect(payload.params).toEqual({
+      model: 'cc-sonnet',
+      stream: true,
+      max_tokens: 8,
+      temperature: 0.3,
+      messages: [{ role: 'user', content: [{ type: 'text', text: 'Hi' }] }],
+    });
+    expect(COMMANDCODE_API_VERSION).toBe('0.25.7');
   });
 });
