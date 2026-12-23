@@ -12,7 +12,7 @@ import {
 const DISABLE_ALL_MODELS_RULE = '*';
 const DEFAULT_GEMINI_BASE_URL = 'https://generativelanguage.googleapis.com';
 const DEFAULT_COMMANDCODE_BASE_URL = 'https://api.commandcode.ai';
-export const COMMANDCODE_API_VERSION = '0.25.7';
+export const COMMANDCODE_API_VERSION = '1.96.1';
 
 export const hasDisableAllModelsRule = (models?: string[]) =>
   Array.isArray(models) &&
@@ -186,11 +186,14 @@ export const buildCommandCodeGenerateEndpoint = (baseUrl: string): string => {
 
 export const buildCommandCodeProbePayload = (model: string) => ({
   threadId: createCommandCodeProbeUuid(),
-  memory: '',
+  memory: null,
+  taste: null,
+  skills: null,
+  permissionMode: 'standard',
   config: {
     workingDir: '',
     date: new Date().toISOString().slice(0, 10),
-    environment: 'web',
+    environment: 'cli',
     structure: [],
     isGitRepo: false,
     currentBranch: '',

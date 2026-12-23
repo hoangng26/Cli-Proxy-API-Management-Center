@@ -111,6 +111,10 @@ describe('commandcode provider', () => {
 
     const payload = buildCommandCodeProbePayload('cc-sonnet');
     expect(payload.threadId).toBeTruthy();
+    expect(payload.memory).toBeNull();
+    expect(payload.taste).toBeNull();
+    expect(payload.skills).toBeNull();
+    expect(payload.permissionMode).toBe('standard');
     expect(payload.params).toEqual({
       model: 'cc-sonnet',
       stream: true,
@@ -118,6 +122,6 @@ describe('commandcode provider', () => {
       temperature: 0.3,
       messages: [{ role: 'user', content: [{ type: 'text', text: 'Hi' }] }],
     });
-    expect(COMMANDCODE_API_VERSION).toBe('0.25.7');
+    expect(COMMANDCODE_API_VERSION).toBe('1.96.1');
   });
 });

@@ -676,6 +676,9 @@ export function useConnectivityTest(
       'Content-Type': 'application/json',
       ...customHeaders,
     };
+    if (!hasHeader(headerObj, 'user-agent')) {
+      headerObj['User-Agent'] = 'cli';
+    }
     if (!hasHeader(headerObj, 'x-session-id')) {
       headerObj['x-session-id'] = payload.threadId;
     }
@@ -683,7 +686,19 @@ export function useConnectivityTest(
       headerObj['x-command-code-version'] = COMMANDCODE_API_VERSION;
     }
     if (!hasHeader(headerObj, 'x-cli-environment')) {
-      headerObj['x-cli-environment'] = 'cli';
+      headerObj['x-cli-environment'] = 'production';
+    }
+    if (!hasHeader(headerObj, 'x-cli-surface')) {
+      headerObj['x-cli-surface'] = 'cli';
+    }
+    if (!hasHeader(headerObj, 'x-taste-learning')) {
+      headerObj['x-taste-learning'] = 'false';
+    }
+    if (!hasHeader(headerObj, 'x-project-slug')) {
+      headerObj['x-project-slug'] = 'cli-proxy-api';
+    }
+    if (!hasHeader(headerObj, 'accept')) {
+      headerObj.Accept = 'text/event-stream';
     }
     if (!hasAuthHeader && resolvedKey) {
       headerObj.Authorization = `Bearer ${resolvedKey}`;
